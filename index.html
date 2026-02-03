@@ -3,409 +3,629 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Potencial Salón — Calendario + KIT real + Rentabilidad (ROS/ROI)</title>
+  <title>Potencial — Modelo físico-operativo (KIT real + feriados + facturación + rentabilidad)</title>
   <style>
-    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; line-height: 1.35; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 1260px; }
-    .card { border: 1px solid #ddd; border-radius: 12px; padding: 16px; }
-    .row { display: grid; grid-template-columns: 1.45fr 1fr; gap: 10px; align-items: center; margin: 10px 0; }
-    .row3 { display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-    label { font-weight: 600; }
-    input[type="number"], input[type="text"], select { width: 100%; padding: 8px; border-radius: 10px; border: 1px solid #ccc; }
-    input[type="range"] { width: 100%; }
-    .hint { color: #666; font-size: 12px; }
-    .out { font-size: 18px; font-weight: 800; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-    .small { font-size: 13px; color: #333; }
-    .btns { display:flex; gap:10px; flex-wrap: wrap; margin-top: 10px; }
-    button { padding: 8px 12px; border-radius: 10px; border: 1px solid #bbb; background: #f7f7f7; cursor: pointer; }
-    button:hover { background: #eee; }
-    button.primary { background:#111; color:#fff; border-color:#111; }
-    button.primary:hover { background:#000; }
-    button.danger { background:#fff3f3; border-color:#e5bcbc; }
-    .daysTable { width: 100%; border-collapse: collapse; margin-top: 8px; }
-    .daysTable th, .daysTable td { border-bottom: 1px solid #eee; padding: 8px 6px; text-align: left; vertical-align: top; }
-    .pill { display:inline-block; padding: 2px 8px; border:1px solid #ddd; border-radius: 999px; font-size: 12px; color:#444; }
-    hr { border: none; border-top: 1px solid #eee; margin: 14px 0; }
-    .twoCols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .box { border: 1px dashed #ddd; border-radius: 10px; padding: 10px; margin-top: 10px; }
-    .table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-    .table th, .table td { border-bottom: 1px solid #eee; padding: 6px; text-align: left; }
-    .table td:last-child, .right { text-align: right; }
-    .kpiLine { display:flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed #eee; }
-    .kpiLine b { font-weight: 900; }
-    .bad { color:#b00020; font-weight:800; }
-    .warn { color:#8a5a00; font-weight:800; }
-    .ok { color:#0a7a3a; font-weight:800; }
+    :root{
+      --bg: #070b12;
+      --panel: rgba(255,255,255,0.05);
+      --panel2: rgba(255,255,255,0.035);
+      --border: rgba(255,255,255,0.10);
+      --border2: rgba(255,255,255,0.14);
+      --text: rgba(255,255,255,0.92);
+      --muted: rgba(255,255,255,0.62);
+      --muted2: rgba(255,255,255,0.45);
+      --accent: #29d3a7;
+      --accent2: #2aa9ff;
+      --warn: #ffbe55;
+      --bad: #ff5a7a;
+      --ok: #2bd66f;
+      --shadow: 0 12px 40px rgba(0,0,0,0.38);
+      --radius: 16px;
+      --radius2: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
 
-    @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+    *{ box-sizing: border-box; }
+    body{
+      margin: 22px;
+      background: radial-gradient(1200px 700px at 30% -10%, rgba(42,169,255,0.13), transparent 60%),
+                  radial-gradient(900px 600px at 80% 10%, rgba(41,211,167,0.12), transparent 55%),
+                  var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.28;
+    }
 
-    /* ===== Print summary ===== */
-    #printArea { display: none; }
-    #printArea .printGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-    #printArea h2 { margin: 0 0 8px; }
-    #printArea h3 { margin: 14px 0 6px; }
-    #printArea table { width: 100%; border-collapse: collapse; }
-    #printArea th, #printArea td { border-bottom: 1px solid #ddd; padding: 6px; text-align: left; }
-    #printArea .kv { display: grid; grid-template-columns: 1.6fr 1fr; gap: 10px; }
-    #printArea .kv div { padding: 6px 0; border-bottom: 1px dashed #ddd; }
-    #printArea .val { font-weight: 800; }
-    #printArea .big { font-size: 18px; font-weight: 900; }
+    h1{
+      margin: 0 0 10px;
+      font-size: 22px;
+      letter-spacing: 0.2px;
+    }
+    .sub{
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .sub code{
+      font-family: var(--mono);
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.10);
+      padding: 2px 6px;
+      border-radius: 10px;
+      color: rgba(255,255,255,0.84);
+      white-space: nowrap;
+    }
 
-    @media print {
-      body { margin: 0; padding: 24px; }
-      .grid, .btns, button { display: none !important; }
-      #printArea { display: block !important; }
+    .grid{
+      display: grid;
+      grid-template-columns: 1.18fr 0.82fr;
+      gap: 14px;
+      align-items: start;
+      max-width: 1300px;
+    }
+    @media (max-width: 1080px){
+      .grid{ grid-template-columns: 1fr; }
+    }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.055), rgba(255,255,255,0.03));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .cardTitle{
+      display:flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .cardTitle h2{
+      margin: 0;
+      font-size: 16px;
+      font-weight: 850;
+      letter-spacing: 0.2px;
+    }
+    .chip{
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: rgba(255,255,255,0.78);
+      white-space: nowrap;
+    }
+
+    .section{
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(255,255,255,0.12);
+    }
+    .section h3{
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: rgba(255,255,255,0.82);
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+
+    .formGrid{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 900px){
+      .formGrid{ grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 560px){
+      .formGrid{ grid-template-columns: 1fr; }
+    }
+
+    .field{
+      background: rgba(0,0,0,0.16);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: var(--radius2);
+      padding: 10px;
+    }
+    .field label{
+      display:block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 650;
+    }
+    input[type="number"], input[type="text"], select{
+      width: 100%;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 12px;
+      padding: 10px;
+      color: var(--text);
+      outline: none;
+      font-size: 14px;
+    }
+    select{ cursor:pointer; }
+
+    .daysRow{
+      display:grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 980px){
+      .daysRow{ grid-template-columns: repeat(2, 1fr); }
+    }
+    .dayCard{
+      background: rgba(0,0,0,0.14);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: var(--radius2);
+      padding: 10px;
+      min-height: 94px;
+    }
+    .dayCard .dname{
+      display:flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .dayCard .dname b{ font-size: 13px; }
+    .dayCard .dname span{
+      font-family: var(--mono);
+      font-size: 12px;
+      color: rgba(255,255,255,0.55);
+    }
+
+    .chk{
+      display:flex;
+      gap: 10px;
+      align-items: center;
+      margin: 8px 0;
+      color: rgba(255,255,255,0.80);
+      font-size: 13px;
+      user-select: none;
+    }
+    .chk input{ width: 18px; height: 18px; accent-color: var(--accent); }
+
+    .btnRow{
+      display:flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    button{
+      border-radius: 14px;
+      padding: 12px 14px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+      color: rgba(255,255,255,0.86);
+      cursor:pointer;
+      font-weight: 700;
+      min-width: 180px;
+    }
+    button:hover{ background: rgba(255,255,255,0.09); }
+    button.primary{
+      background: rgba(42,169,255,0.18);
+      border-color: rgba(42,169,255,0.34);
+    }
+    button.primary:hover{ background: rgba(42,169,255,0.24); }
+    button.danger{
+      background: rgba(255,90,122,0.14);
+      border-color: rgba(255,90,122,0.34);
+    }
+    button.danger:hover{ background: rgba(255,90,122,0.20); }
+
+    .kpiGrid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .kpi{
+      background: rgba(0,0,0,0.16);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: var(--radius2);
+      padding: 12px;
+    }
+    .kpi .klabel{
+      color: rgba(255,255,255,0.62);
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    .kpi .kval{
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+    }
+    .kpi .khelp{
+      color: rgba(255,255,255,0.52);
+      font-size: 12px;
+      margin-top: 6px;
+    }
+    .green{ color: var(--accent); }
+    .blue{ color: var(--accent2); }
+
+    .tableWrap{ overflow:auto; border-radius: var(--radius2); }
+    table{
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+      background: rgba(0,0,0,0.12);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: var(--radius2);
+      overflow: hidden;
+    }
+    th, td{
+      padding: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.09);
+      text-align: left;
+      font-size: 13px;
+      color: rgba(255,255,255,0.86);
+      vertical-align: middle;
+    }
+    th{
+      color: rgba(255,255,255,0.62);
+      font-weight: 800;
+      background: rgba(255,255,255,0.03);
+      white-space: nowrap;
+    }
+    td.right, th.right{ text-align: right; }
+    td.mono{ font-family: var(--mono); }
+    td input{
+      padding: 9px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      width: 100%;
+      outline: none;
+      font-size: 13px;
+    }
+
+    .coh{
+      background: rgba(0,0,0,0.14);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: var(--radius2);
+      padding: 12px;
+    }
+    .cohHead{
+      display:flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .status{
+      font-size: 12px;
+      font-weight: 900;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.04);
+    }
+    .status.ok{ color: var(--ok); border-color: rgba(43,214,111,0.35); background: rgba(43,214,111,0.10); }
+    .status.warn{ color: var(--warn); border-color: rgba(255,190,85,0.35); background: rgba(255,190,85,0.10); }
+    .status.bad{ color: var(--bad); border-color: rgba(255,90,122,0.35); background: rgba(255,90,122,0.10); }
+
+    ul{ margin: 0; padding-left: 18px; color: rgba(255,255,255,0.75); }
+    li{ margin: 6px 0; }
+    .liBad{ color: rgba(255,90,122,0.95); font-weight: 800; }
+    .liWarn{ color: rgba(255,190,85,0.95); font-weight: 800; }
+    .liOk{ color: rgba(43,214,111,0.95); font-weight: 800; }
+
+    .footHint{
+      margin-top: 10px;
+      color: rgba(255,255,255,0.50);
+      font-size: 12px;
+    }
+
+    /* Print: simple */
+    @media print{
+      body{ background:#fff; color:#111; }
+      .card{ box-shadow:none; border: 1px solid #ddd; background:#fff; }
+      .grid{ grid-template-columns: 1fr; }
+      button{ display:none !important; }
+      table{ min-width: 0; }
     }
   </style>
 </head>
 
 <body>
-  <h1>Potencial Salón — Calendario + KIT real + Rentabilidad (ROS/ROI)</h1>
-  <p class="small">
+  <h1>Potencial — Modelo físico-operativo (KIT real + feriados automáticos + facturación + rentabilidad)</h1>
+  <p class="sub">
     Base:
-    <span class="mono">ServiciosColor = DíasEfectivos × Clientes/día × %Color</span> ·
-    <span class="mono">CostoKit/serv = Σ(PrecioEnvase × grUsados/grEnvase) ÷ (serviciosPorKit)</span> ·
-    <span class="mono">SellIn = ServiciosColor × CostoKit/serv</span>
+    <code>Servicios/año = Puestos × Servicios/puesto/día × DíasEfectivos</code>
+    · <code>Mix = % aplicado a servicios</code>
+    · <code>CostoMix/serv = Σ(PrecioEnvase × usado/envase) ÷ serviciosPorKit</code>
+    · <code>CostoAnualMix = CostoMix/serv × ServiciosConMix</code>
+    · <code>Facturación = (Mix×TicketMix)+(NoMix×TicketNoMix)</code>
   </p>
 
   <div class="grid">
-    <!-- ===== INPUTS ===== -->
+    <!-- LEFT -->
     <div class="card">
-      <h2>Inputs</h2>
+      <div class="cardTitle">
+        <h2>1) Operación del salón</h2>
+        <span class="chip" id="chipChecks">Checks de coherencia</span>
+      </div>
 
-      <div class="twoCols">
-        <div>
-          <div class="row">
-            <label for="year">Año (para feriados)</label>
-            <input id="year" type="number" min="2000" max="2100" step="1" value="2026">
-          </div>
-
-          <div class="row">
-            <label for="weeksYear">Semanas trabajadas al año</label>
-            <input id="weeksYear" type="number" min="0" max="53" step="1" value="52">
-          </div>
+      <div class="formGrid">
+        <div class="field">
+          <label for="year">Año</label>
+          <input id="year" type="number" min="2000" max="2100" step="1" value="2026">
+        </div>
+        <div class="field">
+          <label for="weeksYear">Semanas operativas / año</label>
+          <input id="weeksYear" type="number" min="0" max="53" step="1" value="48">
+        </div>
+        <div class="field">
+          <label for="holidaysCountry">País feriados</label>
+          <select id="holidaysCountry">
+            <option value="uy" selected>Uruguay (predefinido)</option>
+          </select>
         </div>
 
-        <div class="box">
-          <div class="row" style="grid-template-columns: 1fr 1fr;">
-            <label for="turismoMode">Semana de Turismo</label>
-            <select id="turismoMode">
-              <option value="week">Semana completa (Lun–Dom)</option>
-              <option value="thu_fri">Solo Jue+Vie</option>
-              <option value="off">No descontar Turismo</option>
-            </select>
-          </div>
-          <div class="row" style="grid-template-columns: 1fr 1fr;">
-            <label for="includeCarnaval">Carnaval</label>
-            <select id="includeCarnaval">
-              <option value="yes">Descontar Lunes y Martes</option>
-              <option value="no">No descontar</option>
-            </select>
-          </div>
-          <div class="hint">
-            Descuenta feriados <b>solo</b> si caen en días trabajados (y según completo/medio).
-          </div>
+        <div class="field">
+          <label for="puestos">Puestos operativos (sillones/estaciones)</label>
+          <input id="puestos" type="number" min="0" step="1" value="1">
         </div>
-      </div>
+        <div class="field">
+          <label for="servPorPuesto">Servicios por puesto por día (prom.)</label>
+          <input id="servPorPuesto" type="number" min="0" step="0.1" value="3">
+        </div>
+        <div class="field">
+          <label for="pctMix">% de servicios que usan el mix (0–100)</label>
+          <input id="pctMix" type="number" min="0" max="100" step="1" value="60">
+        </div>
 
-      <h3>Calendario del salón</h3>
-      <p class="hint">Cada día: Completo (=1), Medio (=0,5) o Cerrado (=0).</p>
-
-      <table class="daysTable" aria-label="Días de la semana">
-        <thead><tr><th>Día</th><th>Jornada</th></tr></thead>
-        <tbody id="daysBody"></tbody>
-      </table>
-
-      <hr />
-
-      <h3>Días efectivos (con feriados)</h3>
-      <div class="kpiLine"><span>Unidades de día por semana</span><b class="mono" id="weeklyUnits">—</b></div>
-      <div class="kpiLine"><span>Días teóricos (semana × semanas)</span><b class="mono" id="diasTeoricos">—</b></div>
-      <div class="kpiLine"><span>Feriados descontados</span><b class="mono" id="feriadosDescontados">—</b></div>
-      <div class="kpiLine"><span><b>Días efectivos al año</b></span><b class="mono" id="diasCalc">—</b></div>
-
-      <div class="box">
-        <div class="small"><b>Feriados usados (UY)</b></div>
-        <table class="table">
-          <thead><tr><th>Fecha</th><th>Nombre</th><th class="right">Descuenta</th></tr></thead>
-          <tbody id="feriadosBody"></tbody>
-        </table>
-        <div class="hint">“Descuenta” depende de si el salón trabaja ese día y si es completo/medio.</div>
-      </div>
-
-      <hr />
-
-      <div class="row">
-        <label for="clientesDia">Clientes por día (promedio)</label>
-        <input id="clientesDia" type="number" min="0" step="0.1" value="12">
-      </div>
-
-      <div class="row">
-        <label for="pctColor">% servicios de color</label>
-        <div>
-          <input id="pctColor" type="range" min="0" max="100" step="1" value="80">
-          <div class="hint"><span id="pctColorVal">80</span>%</div>
+        <div class="field">
+          <label for="tc">Cotización USD (UYU por USD)</label>
+          <input id="tc" type="number" min="0.01" step="0.01" value="38">
+        </div>
+        <div class="field">
+          <label for="ticketMix">Ticket promedio por servicio CON mix (UYU)</label>
+          <input id="ticketMix" type="number" min="0" step="1" value="2500">
+        </div>
+        <div class="field">
+          <label for="ticketNoMix">Ticket promedio por servicio SIN mix (UYU)</label>
+          <input id="ticketNoMix" type="number" min="0" step="1" value="2500">
         </div>
       </div>
 
-      <div class="row">
-        <label for="precioServicio">Precio servicio color (UYU)</label>
-        <input id="precioServicio" type="number" min="0" step="1" value="2000">
+      <div class="section">
+        <h3>Calendario: días trabajados por semana (completo o medio día)</h3>
+        <div class="daysRow" id="daysRow"></div>
+        <div class="footHint" id="holidaysSummary">Feriados calculados: —</div>
       </div>
 
-      <div class="row">
-        <label for="fte">FTE (estilistas equivalentes)</label>
-        <input id="fte" type="number" min="0.1" step="0.1" value="3">
-      </div>
+      <div class="section">
+        <div class="cardTitle" style="margin-bottom:8px;">
+          <h2 style="font-size:14px; margin:0;">KIT / MIX en gramos (costo real)</h2>
+          <span class="chip">UYU + USD</span>
+        </div>
 
-      <div class="row">
-        <label for="tc">Tipo de cambio (UYU/USD)</label>
-        <input id="tc" type="number" min="0.01" step="0.01" value="38">
-      </div>
-
-      <hr />
-
-      <h3>KIT / MIX real por servicio</h3>
-      <div class="twoCols">
-        <div>
-          <div class="row">
+        <div class="formGrid" style="grid-template-columns: repeat(3, 1fr);">
+          <div class="field">
             <label for="serviciosPorKit">Servicios que cubre 1 kit</label>
             <input id="serviciosPorKit" type="number" min="0.01" step="0.01" value="1">
           </div>
-          <div class="row">
+          <div class="field">
             <label for="redondeoCosto">Redondeo costo/serv (UYU)</label>
             <input id="redondeoCosto" type="number" min="1" step="1" value="1">
           </div>
-          <div class="hint">Si el kit está definido “por servicio”, dejá Servicios=1. El redondeo te deja estabilizar números para pitch.</div>
+          <div class="field">
+            <label for="mixNombre">Nombre del mix (opcional)</label>
+            <input id="mixNombre" type="text" value="Mix Color">
+          </div>
         </div>
 
-        <div class="box">
-          <div class="small"><b>Tip de coherencia</b></div>
-          <div class="hint">
-            Si el costo del kit es 30%–60% del precio del servicio, revisá:
-            gramos usados, o si el “precio servicio” es realmente ticket (incluye corte/peinado) y no solo color.
+        <div class="tableWrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="min-width:240px;">Producto</th>
+                <th class="right">Gramos/ml envase</th>
+                <th class="right">Precio envase (UYU)</th>
+                <th class="right">Gramos/ml usados (por kit)</th>
+                <th class="right">Costo por kit (UYU)</th>
+                <th class="right">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="kitBody"></tbody>
+            <tfoot>
+              <tr>
+                <th colspan="4" class="right">Total kit (UYU)</th>
+                <th class="right mono" id="kitTotal">—</th>
+                <th></th>
+              </tr>
+              <tr>
+                <th colspan="4" class="right">Costo kit por servicio (UYU)</th>
+                <th class="right mono" id="kitPorServ">—</th>
+                <th></th>
+              </tr>
+              <tr>
+                <th colspan="4" class="right">Costo kit por servicio (USD)</th>
+                <th class="right mono" id="kitPorServUsd">—</th>
+                <th></th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div class="btnRow">
+          <button class="primary" id="addKitRow">Agregar producto</button>
+          <button id="loadExample">Cargar ejemplo</button>
+          <button class="primary" id="calcNow">Calcular ahora</button>
+          <button class="danger" id="resetAll">Reset</button>
+        </div>
+
+        <div class="footHint">
+          Nota: “Usados (por kit)” puede ser por servicio si <span style="font-family:var(--mono);">Servicios por kit = 1</span>.
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Rentabilidad (opcional si querés capa “empresa”)</h3>
+        <div class="formGrid">
+          <div class="field">
+            <label for="fte">FTE (equivalentes)</label>
+            <input id="fte" type="number" min="0.1" step="0.1" value="3">
+          </div>
+          <div class="field">
+            <label for="salarioMensual">Salario mensual por FTE (UYU)</label>
+            <input id="salarioMensual" type="number" min="0" step="1" value="0">
+          </div>
+          <div class="field">
+            <label for="factorCargas">Factor cargas/beneficios</label>
+            <input id="factorCargas" type="number" min="1" step="0.01" value="1.00">
+          </div>
+          <div class="field">
+            <label for="inversionFte">Inversión asignada por FTE (UYU)</label>
+            <input id="inversionFte" type="number" min="0" step="1" value="0">
+          </div>
+        </div>
+        <div class="footHint">
+          Esto te sirve para que el “potencial” no sea solo consumo: lo cruzás contra sueldos e inversión para ver si tu estimación tiene sentido.
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="card">
+      <div class="cardTitle">
+        <h2>2) Resultados</h2>
+        <span class="chip" id="chipCurrency">UYU + USD</span>
+      </div>
+
+      <div class="kpiGrid">
+        <div class="kpi">
+          <div class="klabel">Días/semana equivalentes</div>
+          <div class="kval blue" id="kDiasSemana">—</div>
+          <div class="khelp">Completo = 1 · Medio = 0.5</div>
+        </div>
+        <div class="kpi">
+          <div class="klabel">Días/año (sin feriados aplicables)</div>
+          <div class="kval blue" id="kDiasAnio">—</div>
+          <div class="khelp">Semanas × días/semana − feriados</div>
+        </div>
+
+        <div class="kpi">
+          <div class="klabel">Servicios/año (capacidad)</div>
+          <div class="kval" id="kServiciosAnio">—</div>
+          <div class="khelp">Puestos × serv/puesto/día × días/año</div>
+        </div>
+        <div class="kpi">
+          <div class="klabel">Servicios con mix / sin mix</div>
+          <div class="kval" id="kMixSplit">—</div>
+          <div class="khelp">% mix aplicado al total</div>
+        </div>
+
+        <div class="kpi">
+          <div class="klabel">Costo por servicio (mix) — UYU</div>
+          <div class="kval green" id="kCostoServUyu">—</div>
+          <div class="khelp">Desde KIT real (gramos/ml)</div>
+        </div>
+        <div class="kpi">
+          <div class="klabel">Costo anual del mix — UYU</div>
+          <div class="kval green" id="kCostoAnualUyu">—</div>
+          <div class="khelp">Costo/serv × servicios con mix</div>
+        </div>
+
+        <div class="kpi">
+          <div class="klabel">Costo anual del mix — USD</div>
+          <div class="kval green" id="kCostoAnualUsd">—</div>
+          <div class="khelp">UYU ÷ cotización</div>
+        </div>
+        <div class="kpi">
+          <div class="klabel">Facturación anual total — UYU</div>
+          <div class="kval green" id="kFactUyu">—</div>
+          <div class="khelp">(Mix×TicketMix)+(NoMix×TicketNoMix)</div>
+        </div>
+
+        <div class="kpi">
+          <div class="klabel">Facturación anual total — USD</div>
+          <div class="kval green" id="kFactUsd">—</div>
+          <div class="khelp">UYU ÷ cotización</div>
+        </div>
+        <div class="kpi">
+          <div class="klabel">Retorno por venta de servicio</div>
+          <div class="kval" id="kRetorno">—</div>
+          <div class="khelp">(FactMix − CostoMix) ÷ FactMix</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Rentabilidad (salón + por FTE)</h3>
+        <div class="kpiGrid">
+          <div class="kpi">
+            <div class="klabel">Facturación mix (UYU)</div>
+            <div class="kval" id="kFactMixUyu">—</div>
+            <div class="khelp">Servicios con mix × TicketMix</div>
+          </div>
+          <div class="kpi">
+            <div class="klabel">Margen mix (UYU)</div>
+            <div class="kval" id="kMargenMixUyu">—</div>
+            <div class="khelp">FactMix − CostoAnualMix</div>
+          </div>
+          <div class="kpi">
+            <div class="klabel">Costo laboral anual por FTE (UYU)</div>
+            <div class="kval" id="kLaborFte">—</div>
+            <div class="khelp">Salario×12×factor</div>
+          </div>
+          <div class="kpi">
+            <div class="klabel">Contribución por FTE (UYU)</div>
+            <div class="kval" id="kContribFte">—</div>
+            <div class="khelp">(Margen mix/FTE) − costo laboral</div>
+          </div>
+          <div class="kpi">
+            <div class="klabel">ROS por FTE</div>
+            <div class="kval" id="kRos">—</div>
+            <div class="khelp">Contribución ÷ (FactMix/FTE)</div>
+          </div>
+          <div class="kpi">
+            <div class="klabel">ROI por FTE</div>
+            <div class="kval" id="kRoi">—</div>
+            <div class="khelp">Contribución ÷ inversión asignada</div>
           </div>
         </div>
       </div>
 
-      <div style="overflow:auto; margin-top:8px;">
-        <table class="table" id="kitTable">
-          <thead>
-            <tr>
-              <th style="min-width:240px;">Producto</th>
-              <th class="right">Gramos/ml envase</th>
-              <th class="right">Precio envase (UYU)</th>
-              <th class="right">Gramos/ml usados por kit</th>
-              <th class="right">Costo por kit (UYU)</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="kitBody"></tbody>
-          <tfoot>
-            <tr>
-              <td colspan="4" class="right"><b>Total kit (UYU)</b></td>
-              <td class="right mono"><b id="kitTotal">—</b></td>
-              <td></td>
-            </tr>
-            <tr>
-              <td colspan="4" class="right">Costo kit por servicio (UYU)</td>
-              <td class="right mono" id="kitPorServicio">—</td>
-              <td></td>
-            </tr>
-            <tr>
-              <td colspan="4" class="right">Costo kit por servicio (USD)</td>
-              <td class="right mono" id="kitPorServicioUsd">—</td>
-              <td></td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-
-      <div class="btns">
-        <button class="primary" id="addKitRow">Agregar producto</button>
-        <button id="loadKitExample">Cargar ejemplo</button>
-        <button class="primary" id="calcNow">Calcular ahora</button>
-        <button id="exportPdf">Exportar a PDF</button>
-      </div>
-
-      <hr />
-
-      <h3>Rentabilidad (para chequear estimaciones)</h3>
-
-      <div class="row">
-        <label for="salarioMensual">Salario mensual por FTE (UYU)</label>
-        <input id="salarioMensual" type="number" min="0" step="1" value="0">
-      </div>
-
-      <div class="row">
-        <label for="factorCargas">Factor cargas/beneficios</label>
-        <input id="factorCargas" type="number" min="1" step="0.01" value="1.00">
-      </div>
-      <div class="hint">Ej: 1,25 si querés incluir cargas / beneficios / aguinaldo prorrateado como factor simplificado.</div>
-
-      <div class="row">
-        <label for="inversionFte">Inversión asignada por FTE (UYU)</label>
-        <input id="inversionFte" type="number" min="0" step="1" value="0">
-      </div>
-      <div class="hint">Para ROI “clásico”. Ej: stock promedio + activos asignados + crédito operativo por persona.</div>
-
-      <hr />
-
-      <h3>Opcional (para “Total salón”)</h3>
-      <div class="row">
-        <label for="pesoColor">% del total que es Color</label>
-        <div>
-          <input id="pesoColor" type="range" min="1" max="100" step="1" value="90">
-          <div class="hint"><span id="pesoColorVal">90</span>%</div>
+      <div class="section">
+        <div class="coh">
+          <div class="cohHead">
+            <h3 style="margin:0;">Coherencia</h3>
+            <span class="status" id="status">—</span>
+          </div>
+          <ul id="cohList"></ul>
+        </div>
+        <div class="footHint">
+          Estos checks no “adivinan la realidad”, pero te detectan escenarios que matemáticamente se contradicen o que son altamente sospechosos.
         </div>
       </div>
-
-      <div class="btns">
-        <button id="presetMarSab">Preset: Mar–Sáb completos</button>
-        <button id="presetMedioSab">Preset: Mar–Vie completos + Sáb medio</button>
-        <button id="presetFullWeek">Preset: Lun–Sáb completos</button>
-      </div>
-
-      <div class="box">
-        <div class="small"><b>Coherencia (diagnóstico)</b> <span class="pill" id="cohBadge">—</span></div>
-        <ul class="hint" id="checks" style="margin:8px 0 0; padding-left:18px;"></ul>
-      </div>
-    </div>
-
-    <!-- ===== OUTPUTS ===== -->
-    <div class="card">
-      <h2>Resultados</h2>
-
-      <p class="small">Servicios color/año</p>
-      <div class="out mono" id="servColor">—</div>
-
-      <p class="small">Costo KIT por servicio (UYU)</p>
-      <div class="out mono" id="costoPorServ">—</div>
-
-      <p class="small">Sell-in anual total (UYU) <span class="hint">(insumos estimados)</span></p>
-      <div class="out mono" id="sellinUyu">—</div>
-
-      <p class="small">Sell-in anual por FTE (UYU)</p>
-      <div class="out mono" id="sellinUyuFte">—</div>
-
-      <p class="small">Sell-in anual por FTE (USD)</p>
-      <div class="out mono" id="sellinUsdFte">—</div>
-
-      <hr />
-
-      <h3>Rentabilidad (salón + por FTE)</h3>
-
-      <p class="small">Facturación color (UYU)</p>
-      <div class="out mono" id="factColor">—</div>
-
-      <p class="small">Margen por servicio (Precio - Kit) (UYU)</p>
-      <div class="out mono" id="margenPorServicio">—</div>
-
-      <p class="small">Margen anual total (UYU) <span class="hint">(fact color - sell-in)</span></p>
-      <div class="out mono" id="margenAnualTotal">—</div>
-
-      <p class="small">Retorno por venta de servicio <span class="hint">(Margen / Facturación color)</span></p>
-      <div class="out mono" id="retornoVenta">—</div>
-
-      <hr />
-
-      <h3>Por FTE</h3>
-
-      <p class="small">Costo laboral anual por FTE (UYU)</p>
-      <div class="out mono" id="costoLaboralAnual">—</div>
-
-      <p class="small">Margen anual por FTE (UYU) <span class="hint">(margen total / FTE)</span></p>
-      <div class="out mono" id="margenAnualFte">—</div>
-
-      <p class="small">Contribución por FTE (Margen - Costo laboral) (UYU)</p>
-      <div class="out mono" id="contribucionFte">—</div>
-
-      <p class="small">ROS por FTE (Contribución / Facturación color por FTE)</p>
-      <div class="out mono" id="rosFte">—</div>
-
-      <p class="small">ROI por FTE (Contribución / Inversión asignada)</p>
-      <div class="out mono" id="roiFte">—</div>
-
-      <p class="hint">Si Inversión por FTE = 0, el ROI clásico no se calcula.</p>
-
-      <hr />
-
-      <h3>Extras</h3>
-      <p class="small">Facturación total del salón (UYU)</p>
-      <div class="out mono" id="factTotal">—</div>
-
-      <p class="hint">Total = FactColor / (%PesoColor).</p>
     </div>
   </div>
-
-  <!-- ===== PRINT AREA ===== -->
-  <section id="printArea">
-    <h2>Resumen de escenario</h2>
-    <p class="small" id="printTimestamp"></p>
-
-    <div class="printGrid">
-      <div>
-        <h3>Inputs</h3>
-        <div class="kv" id="printInputs"></div>
-
-        <h3>Calendario</h3>
-        <table>
-          <thead><tr><th>Día</th><th>Jornada</th></tr></thead>
-          <tbody id="printSchedule"></tbody>
-        </table>
-
-        <h3>Feriados descontados</h3>
-        <table>
-          <thead><tr><th>Fecha</th><th>Nombre</th><th class="right">Unidad</th></tr></thead>
-          <tbody id="printHolidays"></tbody>
-        </table>
-
-        <h3>KIT</h3>
-        <table>
-          <thead><tr><th>Producto</th><th class="right">Envase</th><th class="right">Precio</th><th class="right">Usado</th><th class="right">Costo</th></tr></thead>
-          <tbody id="printKit"></tbody>
-        </table>
-      </div>
-
-      <div>
-        <h3>Resultados</h3>
-        <div class="kv" id="printResults"></div>
-        <h3>Rentabilidad</h3>
-        <div class="kv" id="printProfit"></div>
-      </div>
-    </div>
-  </section>
 
 <script>
   const $ = (id) => document.getElementById(id);
 
-  const dayDefs = [
-    { key: "mon", label: "Lunes", idx: 1 },
-    { key: "tue", label: "Martes", idx: 2 },
-    { key: "wed", label: "Miércoles", idx: 3 },
-    { key: "thu", label: "Jueves", idx: 4 },
-    { key: "fri", label: "Viernes", idx: 5 },
-    { key: "sat", label: "Sábado", idx: 6 },
-    { key: "sun", label: "Domingo", idx: 0 },
+  // ===== Days UI (Trabaja + Medio día) =====
+  const days = [
+    { key:"mon", label:"Lun", name:"Lunes", idx:1 },
+    { key:"tue", label:"Mar", name:"Martes", idx:2 },
+    { key:"wed", label:"Mié", name:"Miércoles", idx:3 },
+    { key:"thu", label:"Jue", name:"Jueves", idx:4 },
+    { key:"fri", label:"Vie", name:"Viernes", idx:5 },
+    { key:"sat", label:"Sáb", name:"Sábado", idx:6 },
+    { key:"sun", label:"Dom", name:"Domingo", idx:0 },
   ];
 
-  const dayOptions = [
-    { value: "0",   text: "Cerrado" },
-    { value: "0.5", text: "Medio" },
-    { value: "1",   text: "Completo" },
-  ];
-
-  // KIT rows state
-  let kitRows = [
-    // example empty start; user can load example
-  ];
-
-  function fmt(n, dec=0) {
+  function fmt(n, dec=0){
     if (!isFinite(n)) return "—";
     return n.toLocaleString("es-UY", { minimumFractionDigits: dec, maximumFractionDigits: dec });
   }
-  function clamp0(n){ return Math.max(0, n); }
   function pad2(n){ return String(n).padStart(2,"0"); }
   function isoDate(d){ return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; }
   function addDays(date, delta){
@@ -413,47 +633,67 @@
     d.setDate(d.getDate() + delta);
     return d;
   }
-  function roundTo(n, step){
-    step = Number(step || 1);
-    if (!isFinite(n) || !isFinite(step) || step <= 0) return n;
-    return Math.round(n / step) * step;
-  }
-  function esc(s){
-    return String(s||"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;");
-  }
 
-  function buildDaysUI() {
-    const body = $("daysBody");
-    body.innerHTML = "";
-    for (const d of dayDefs) {
-      const tr = document.createElement("tr");
-      const td1 = document.createElement("td"); td1.textContent = d.label;
-      const td2 = document.createElement("td");
-      const sel = document.createElement("select"); sel.id = `day_${d.key}`;
-      for (const opt of dayOptions) {
-        const o = document.createElement("option");
-        o.value = opt.value;
-        o.textContent = `${opt.text} (${opt.value})`;
-        sel.appendChild(o);
-      }
-      td2.appendChild(sel);
-      tr.appendChild(td1); tr.appendChild(td2);
-      body.appendChild(tr);
+  function buildDays(){
+    const root = $("daysRow");
+    root.innerHTML = "";
+    for (const d of days){
+      const el = document.createElement("div");
+      el.className = "dayCard";
+      el.innerHTML = `
+        <div class="dname">
+          <b>${d.label}</b>
+          <span id="unit_${d.key}">0</span>
+        </div>
+        <label class="chk"><input type="checkbox" id="work_${d.key}"> Trabaja</label>
+        <label class="chk"><input type="checkbox" id="half_${d.key}"> Medio día</label>
+      `;
+      root.appendChild(el);
+
+      $(`work_${d.key}`).addEventListener("change", () => {
+        // si no trabaja, medio día se apaga
+        if (!$(`work_${d.key}`).checked) $(`half_${d.key}`).checked = false;
+        updateDayUnit(d.key);
+        calc();
+      });
+      $(`half_${d.key}`).addEventListener("change", () => {
+        // si marca medio día, forzar trabaja
+        if ($(`half_${d.key}`).checked) $(`work_${d.key}`).checked = true;
+        updateDayUnit(d.key);
+        calc();
+      });
     }
   }
 
-  function getDayUnitByWeekdayIndex() {
-    const map = {0:0,1:0,2:0,3:0,4:0,5:0,6:0};
-    for (const d of dayDefs) map[d.idx] = Number($(`day_${d.key}`).value);
-    return map;
+  function updateDayUnit(key){
+    const works = $(`work_${key}`).checked;
+    const half = $(`half_${key}`).checked;
+    const unit = works ? (half ? 0.5 : 1) : 0;
+    $(`unit_${key}`).textContent = unit.toFixed(1).replace(".0","");
   }
 
-  function getWeeklyDayUnits() {
+  function getWeeklyUnits(){
     let sum = 0;
-    for (const d of dayDefs) sum += Number($(`day_${d.key}`).value) || 0;
+    for (const d of days){
+      const works = $(`work_${d.key}`).checked;
+      const half = $(`half_${d.key}`).checked;
+      sum += works ? (half ? 0.5 : 1) : 0;
+    }
     return sum;
   }
 
+  function getDayUnitMap(){
+    // map weekday index 0..6 to unit
+    const m = {0:0,1:0,2:0,3:0,4:0,5:0,6:0};
+    for (const d of days){
+      const works = $(`work_${d.key}`).checked;
+      const half = $(`half_${d.key}`).checked;
+      m[d.idx] = works ? (half ? 0.5 : 1) : 0;
+    }
+    return m;
+  }
+
+  // ===== Holidays (UY) =====
   // Easter Sunday (Meeus/Jones/Butcher)
   function easterSunday(year){
     const a = year % 19;
@@ -473,8 +713,7 @@
     return new Date(year, month-1, day);
   }
 
-  function getUYHolidays(year){
-    // Set práctico (coherente con tu método actual)
+  function getUYHolidays(year, turismoMode="thu_fri", includeCarnaval=true){
     const fixed = [
       { name: "Año Nuevo", date: new Date(year, 0, 1) },
       { name: "Día de los Trabajadores", date: new Date(year, 4, 1) },
@@ -486,13 +725,14 @@
     ];
 
     const easter = easterSunday(year);
+
     const carnaval = [
       { name: "Carnaval (Lunes)", date: addDays(easter, -48) },
       { name: "Carnaval (Martes)", date: addDays(easter, -47) },
     ];
 
     const turismoWeek = [];
-    for(let k=-6;k<=0;k++) turismoWeek.push(addDays(easter, k));
+    for (let k=-6;k<=0;k++) turismoWeek.push(addDays(easter, k));
     const turismoWeekNamed = turismoWeek.map((d, idx) => {
       const names = ["Turismo (Lunes)","Turismo (Martes)","Turismo (Miércoles)","Turismo (Jueves)","Turismo (Viernes)","Turismo (Sábado)","Turismo (Domingo)"];
       return { name: names[idx], date: d };
@@ -502,404 +742,271 @@
       { name: "Turismo (Viernes)", date: turismoWeek[4] },
     ];
 
-    return { fixed, carnaval, turismoWeek: turismoWeekNamed, turismoThuFri };
-  }
-
-  function buildFeriadosTable(year, turismoMode, includeCarnaval, dayUnitMap){
-    const tbody = $("feriadosBody");
-    tbody.innerHTML = "";
-
-    const h = getUYHolidays(year);
-    let list = [...h.fixed];
-    if (includeCarnaval === "yes") list = list.concat(h.carnaval);
-    if (turismoMode === "week") list = list.concat(h.turismoWeek);
-    if (turismoMode === "thu_fri") list = list.concat(h.turismoThuFri);
+    let list = [...fixed];
+    if (includeCarnaval) list = list.concat(carnaval);
+    if (turismoMode === "week") list = list.concat(turismoWeekNamed);
+    if (turismoMode === "thu_fri") list = list.concat(turismoThuFri);
     list.sort((a,b)=>a.date - b.date);
-
-    for (const it of list) {
-      const wd = it.date.getDay();
-      const unit = Number(dayUnitMap[wd] || 0);
-      const tr = document.createElement("tr");
-      tr.innerHTML = `<td>${isoDate(it.date)}</td><td>${esc(it.name)}</td><td class="right mono">${fmt(unit,1)}</td>`;
-      tbody.appendChild(tr);
-    }
     return list;
   }
 
-  // ===== KIT UI =====
+  // ===== KIT =====
+  let kitRows = [];
+
   function renderKit(){
     const tbody = $("kitBody");
     tbody.innerHTML = "";
+
     kitRows.forEach((r, i) => {
-      const gp = Number(r.pack) || 0;
-      const pr = Number(r.price) || 0;
-      const gu = Number(r.used) || 0;
-      const cost = gp > 0 ? pr * (gu / gp) : 0;
+      const pack = Number(r.pack)||0;
+      const price = Number(r.price)||0;
+      const used = Number(r.used)||0;
+      const cost = pack>0 ? (price*(used/pack)) : 0;
 
       const tr = document.createElement("tr");
       tr.innerHTML = `
-        <td><input type="text" data-i="${i}" data-f="name" value="${esc(r.name||"")}" placeholder="Ej: Koleston 60g"></td>
-        <td class="right"><input type="number" min="0" step="0.1" class="right mono" data-i="${i}" data-f="pack" value="${gp||""}" placeholder="60"></td>
-        <td class="right"><input type="number" min="0" step="0.01" class="right mono" data-i="${i}" data-f="price" value="${pr||""}" placeholder="586"></td>
-        <td class="right"><input type="number" min="0" step="0.1" class="right mono" data-i="${i}" data-f="used" value="${gu||""}" placeholder="30"></td>
+        <td><input type="text" data-i="${i}" data-f="name" value="${(r.name||"").replaceAll('"','&quot;')}"></td>
+        <td class="right"><input type="number" min="0" step="0.1" data-i="${i}" data-f="pack" value="${pack || ""}"></td>
+        <td class="right"><input type="number" min="0" step="0.01" data-i="${i}" data-f="price" value="${price || ""}"></td>
+        <td class="right"><input type="number" min="0" step="0.1" data-i="${i}" data-f="used" value="${used || ""}"></td>
         <td class="right mono">${fmt(cost,2)}</td>
-        <td class="right"><button class="danger" data-del="${i}">Borrar</button></td>
+        <td class="right"><button class="danger" data-del="${i}" style="min-width:120px;">Borrar</button></td>
       `;
       tbody.appendChild(tr);
     });
 
-    tbody.querySelectorAll("input").forEach(inp => {
-      inp.addEventListener("input", (e) => {
+    tbody.querySelectorAll("input").forEach(inp=>{
+      inp.addEventListener("input", (e)=>{
         const i = Number(e.target.dataset.i);
         const f = e.target.dataset.f;
         if (!kitRows[i]) return;
-        kitRows[i][f] = (f === "name") ? e.target.value : Number(e.target.value);
-        calc(); // inmediato
+        kitRows[i][f] = (f==="name") ? e.target.value : Number(e.target.value);
+        calc();
       });
     });
 
-    tbody.querySelectorAll("button[data-del]").forEach(btn => {
-      btn.addEventListener("click", () => {
+    tbody.querySelectorAll("button[data-del]").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
         const i = Number(btn.dataset.del);
-        kitRows.splice(i, 1);
+        kitRows.splice(i,1);
         renderKit();
         calc();
       });
     });
   }
 
-  function kitTotals(serviciosPorKit, redondeoCosto, tc){
-    const totalKit = kitRows.reduce((acc, r) => {
-      const gp = Number(r.pack) || 0;
-      const pr = Number(r.price) || 0;
-      const gu = Number(r.used) || 0;
-      if (gp <= 0) return acc;
-      return acc + pr * (gu / gp);
+  function kitTotals(){
+    const serviciosPorKit = Number($("serviciosPorKit").value) || 1;
+    const redondeo = Math.max(1, Number($("redondeoCosto").value) || 1);
+    const tc = Number($("tc").value) || NaN;
+
+    const totalKit = kitRows.reduce((acc, r)=>{
+      const pack = Number(r.pack)||0;
+      const price = Number(r.price)||0;
+      const used = Number(r.used)||0;
+      if (pack<=0) return acc;
+      return acc + price*(used/pack);
     }, 0);
 
-    const spk = (serviciosPorKit && serviciosPorKit > 0) ? serviciosPorKit : 1;
-    const cpsRaw = totalKit / spk;
-    const cps = roundTo(cpsRaw, Math.max(1, redondeoCosto || 1));
-    const cpsUsd = (tc && tc > 0) ? (cps / tc) : NaN;
+    const cpsRaw = totalKit / (serviciosPorKit>0 ? serviciosPorKit : 1);
+    const cps = Math.round(cpsRaw/redondeo)*redondeo;
+    const cpsUsd = (tc>0) ? (cps/tc) : NaN;
 
     return { totalKit, cps, cpsUsd };
   }
 
-  function read() {
+  // ===== Read values =====
+  function read(){
     return {
       year: Number($("year").value),
       weeksYear: Number($("weeksYear").value),
-      weeklyUnits: getWeeklyDayUnits(),
-      dayUnitMap: getDayUnitByWeekdayIndex(),
-      clientesDia: Number($("clientesDia").value),
-      pctColor: Number($("pctColor").value) / 100,
-      precioServicio: Number($("precioServicio").value),
-      fte: Number($("fte").value),
+      puestos: Number($("puestos").value),
+      servPorPuesto: Number($("servPorPuesto").value),
+      pctMix: Number($("pctMix").value)/100,
       tc: Number($("tc").value),
-      pesoColor: Number($("pesoColor").value) / 100,
-      turismoMode: $("turismoMode").value,
-      includeCarnaval: $("includeCarnaval").value,
-
-      serviciosPorKit: Number($("serviciosPorKit").value),
-      redondeoCosto: Number($("redondeoCosto").value),
-
+      ticketMix: Number($("ticketMix").value),
+      ticketNoMix: Number($("ticketNoMix").value),
+      turismoMode: "thu_fri",          // fijo por estética/orden; si querés lo agrego como selector
+      includeCarnaval: true,           // fijo por estética/orden; si querés lo agrego como selector
+      fte: Number($("fte").value),
       salarioMensual: Number($("salarioMensual").value),
       factorCargas: Number($("factorCargas").value),
       inversionFte: Number($("inversionFte").value),
     };
   }
 
-  function scheduleLabel(valueStr) {
-    const opt = dayOptions.find(o => o.value === valueStr);
-    return opt ? opt.text : "—";
+  // ===== Coherence =====
+  function setStatus(type, text){
+    const el = $("status");
+    el.textContent = text;
+    el.className = "status " + type;
   }
 
-  function setSchedule(map) {
-    for (const d of dayDefs) {
-      const val = map[d.key];
-      if (val === undefined) continue;
-      $(`day_${d.key}`).value = String(val);
-    }
-    calc();
-  }
-
-  // ===== Coherence checks =====
-  function setBadge(type, text){
-    const b = $("cohBadge");
-    b.textContent = text;
-    b.className = "pill";
-    if (type === "bad") b.style.borderColor="#ffb6c0", b.style.color="#b00020";
-    if (type === "warn") b.style.borderColor="#ffd59a", b.style.color="#8a5a00";
-    if (type === "ok") b.style.borderColor="#b8f0c9", b.style.color="#0a7a3a";
-    if (type === "neutral") b.style.borderColor="#ddd", b.style.color="#444";
-  }
-
-  function calc() {
+  function calc(){
     const v = read();
 
-    $("pctColorVal").textContent = Math.round(v.pctColor * 100);
-    $("pesoColorVal").textContent = Math.round(v.pesoColor * 100);
+    // Day units
+    const weeklyUnits = getWeeklyUnits();
+    const dayMap = getDayUnitMap();
 
-    const holidays = buildFeriadosTable(v.year, v.turismoMode, v.includeCarnaval, v.dayUnitMap);
-
-    const diasTeoricos = v.weeklyUnits * v.weeksYear;
-
+    // Holidays
+    const holidays = getUYHolidays(v.year, v.turismoMode, v.includeCarnaval);
     let feriadosDescontados = 0;
-    const holidaysApplied = [];
-    for (const it of holidays) {
-      const wd = it.date.getDay();
-      const unit = Number(v.dayUnitMap[wd] || 0);
-      if (unit > 0) {
+    let feriadosAplicados = 0;
+
+    for (const h of holidays){
+      const unit = Number(dayMap[h.date.getDay()] || 0);
+      if (unit > 0){
         feriadosDescontados += unit;
-        holidaysApplied.push({ ...it, unit });
+        feriadosAplicados += 1;
       }
     }
 
+    const diasTeoricos = weeklyUnits * v.weeksYear;
     const diasEfectivos = Math.max(0, diasTeoricos - feriadosDescontados);
 
-    $("weeklyUnits").textContent = fmt(v.weeklyUnits, 1);
-    $("diasTeoricos").textContent = fmt(diasTeoricos, 1);
-    $("feriadosDescontados").textContent = fmt(feriadosDescontados, 1);
-    $("diasCalc").textContent = fmt(diasEfectivos, 1);
+    $("kDiasSemana").textContent = fmt(weeklyUnits, 1);
+    $("kDiasAnio").textContent = fmt(diasEfectivos, 0);
+
+    $("holidaysSummary").textContent =
+      `Feriados calculados: ${holidays.length} fechas | descuentan: ${feriadosAplicados} feriados | unidades descontadas: ${fmt(feriadosDescontados,1)}`;
 
     // KIT
-    const kit = kitTotals(v.serviciosPorKit, v.redondeoCosto, v.tc);
+    const kit = kitTotals();
     $("kitTotal").textContent = fmt(kit.totalKit, 2);
-    $("kitPorServicio").textContent = fmt(kit.cps, 2);
-    $("kitPorServicioUsd").textContent = isFinite(kit.cpsUsd) ? fmt(kit.cpsUsd, 2) : "—";
+    $("kitPorServ").textContent = fmt(kit.cps, 0);
+    $("kitPorServUsd").textContent = isFinite(kit.cpsUsd) ? fmt(kit.cpsUsd, 2) : "—";
 
-    // Paso base (ahora usando kit)
-    const serviciosColor = diasEfectivos * v.clientesDia * v.pctColor;
-    const costoPorServ = kit.cps;
-    const sellIn = serviciosColor * costoPorServ;
+    // Servicios
+    const serviciosAnio = v.puestos * v.servPorPuesto * diasEfectivos;
+    const servMix = serviciosAnio * v.pctMix;
+    const servNoMix = serviciosAnio - servMix;
 
-    const sellInPorFte = (v.fte > 0) ? (sellIn / v.fte) : NaN;
-    const sellInPorFteUsd = (v.tc > 0) ? (sellInPorFte / v.tc) : NaN;
+    $("kServiciosAnio").textContent = fmt(serviciosAnio, 0);
+    $("kMixSplit").textContent = `${fmt(servMix,0)} / ${fmt(servNoMix,0)}`;
 
-    // Facturación y margen
-    const factColor = serviciosColor * v.precioServicio;
-    const factTotal = (v.pesoColor > 0) ? (factColor / v.pesoColor) : NaN;
+    // Costo mix anual
+    const costoServ = kit.cps;
+    const costoAnualMixUyu = costoServ * servMix;
+    const costoAnualMixUsd = (v.tc>0) ? (costoAnualMixUyu / v.tc) : NaN;
 
-    const margenPorServicio = v.precioServicio - costoPorServ;
-    const margenAnualTotal = factColor - sellIn;
-    const retornoVenta = (factColor > 0) ? (margenAnualTotal / factColor) : NaN;
+    $("kCostoServUyu").textContent = `$ ${fmt(costoServ,0)}`;
+    $("kCostoAnualUyu").textContent = fmt(costoAnualMixUyu,0);
+    $("kCostoAnualUsd").textContent = isFinite(costoAnualMixUsd) ? fmt(costoAnualMixUsd,0) : "—";
+
+    // Facturación
+    const factMixUyu = servMix * v.ticketMix;
+    const factNoMixUyu = servNoMix * v.ticketNoMix;
+    const factTotalUyu = factMixUyu + factNoMixUyu;
+
+    const factTotalUsd = (v.tc>0) ? (factTotalUyu / v.tc) : NaN;
+
+    $("kFactUyu").textContent = fmt(factTotalUyu,0);
+    $("kFactUsd").textContent = isFinite(factTotalUsd) ? fmt(factTotalUsd,0) : "—";
+
+    $("kFactMixUyu").textContent = fmt(factMixUyu,0);
+
+    // Margen mix y retorno por venta
+    const margenMixUyu = factMixUyu - costoAnualMixUyu;
+    $("kMargenMixUyu").textContent = fmt(margenMixUyu,0);
+
+    const retornoVenta = (factMixUyu>0) ? (margenMixUyu / factMixUyu) : NaN;
+    $("kRetorno").textContent = isFinite(retornoVenta) ? fmt(retornoVenta*100,1) + "%" : "—";
 
     // Rentabilidad por FTE
     const costoLaboralAnual = v.salarioMensual * 12 * (isFinite(v.factorCargas) ? v.factorCargas : 1);
-    const margenAnualFte = (v.fte > 0) ? (margenAnualTotal / v.fte) : NaN;
-    const contribucion = margenAnualFte - costoLaboralAnual;
+    $("kLaborFte").textContent = `$ ${fmt(costoLaboralAnual,0)}`;
 
-    const factColorFte = (v.fte > 0) ? (factColor / v.fte) : NaN;
-    const ros = (factColorFte > 0) ? (contribucion / factColorFte) : NaN;
+    const margenFte = (v.fte>0) ? (margenMixUyu / v.fte) : NaN;
+    const contribFte = (isFinite(margenFte) ? (margenFte - costoLaboralAnual) : NaN);
+    $("kContribFte").textContent = `$ ${fmt(contribFte,0)}`;
 
-    const roi = (v.inversionFte > 0) ? (contribucion / v.inversionFte) : NaN;
+    const factMixFte = (v.fte>0) ? (factMixUyu / v.fte) : NaN;
+    const ros = (factMixFte>0) ? (contribFte / factMixFte) : NaN;
+    $("kRos").textContent = isFinite(ros) ? fmt(ros*100,1) + "%" : "—";
 
-    // Outputs
-    $("servColor").textContent = fmt(serviciosColor, 0);
-    $("costoPorServ").textContent = "$ " + fmt(costoPorServ, 0);
-    $("sellinUyu").textContent = "$ " + fmt(sellIn, 0);
-    $("sellinUyuFte").textContent = "$ " + fmt(sellInPorFte, 0);
-    $("sellinUsdFte").textContent = (isFinite(sellInPorFteUsd) ? "USD " + fmt(sellInPorFteUsd, 0) : "—");
+    const roi = (v.inversionFte>0) ? (contribFte / v.inversionFte) : NaN;
+    $("kRoi").textContent = isFinite(roi) ? fmt(roi*100,1) + "%" : "—";
 
-    $("factColor").textContent = "$ " + fmt(factColor, 0);
-    $("factTotal").textContent = "$ " + fmt(factTotal, 0);
+    // ===== Coherence checks =====
+    const bad = [];
+    const warn = [];
+    const ok = [];
 
-    $("margenPorServicio").textContent = "$ " + fmt(margenPorServicio, 0);
-    $("margenAnualTotal").textContent = "$ " + fmt(margenAnualTotal, 0);
-    $("retornoVenta").textContent = isFinite(retornoVenta) ? fmt(retornoVenta * 100, 1) + "%" : "—";
+    if (!(v.weeksYear >= 0 && v.weeksYear <= 53)) bad.push(`Semanas operativas (${v.weeksYear}) fuera de 0–53.`);
+    if (weeklyUnits <= 0) bad.push(`No hay días trabajados (días/semana equivalentes = ${fmt(weeklyUnits,1)}).`);
+    if (diasEfectivos > 366) bad.push(`Días/año (${fmt(diasEfectivos,0)}) > 366: imposible. Revisá semanas/días.`);
+    if (v.puestos < 0) bad.push(`Puestos operativos no puede ser negativo.`);
+    if (v.servPorPuesto < 0) bad.push(`Servicios/puesto/día no puede ser negativo.`);
+    if (!(v.pctMix >= 0 && v.pctMix <= 1)) bad.push(`% mix fuera de 0–100.`);
+    if (!(v.tc > 0)) bad.push(`Cotización USD debe ser > 0.`);
+    if (!(v.ticketMix > 0)) warn.push(`Ticket CON mix = 0. ¿Seguro?`);
+    if (!(v.ticketNoMix > 0)) warn.push(`Ticket SIN mix = 0. ¿Seguro?`);
 
-    $("costoLaboralAnual").textContent = "$ " + fmt(costoLaboralAnual, 0);
-    $("margenAnualFte").textContent = "$ " + fmt(margenAnualFte, 0);
-    $("contribucionFte").textContent = "$ " + fmt(contribucion, 0);
-    $("rosFte").textContent = isFinite(ros) ? fmt(ros * 100, 1) + "%" : "—";
-    $("roiFte").textContent = isFinite(roi) ? fmt(roi * 100, 1) + "%" : "—";
+    if (!kitRows.length) bad.push(`KIT vacío: agregá productos o cargá ejemplo.`);
+    kitRows.forEach((r,i)=>{
+      const pack = Number(r.pack)||0;
+      const price = Number(r.price)||0;
+      const used = Number(r.used)||0;
+      if (pack <= 0) bad.push(`KIT fila ${i+1}: envase (g/ml) debe ser > 0.`);
+      if (price < 0) bad.push(`KIT fila ${i+1}: precio envase negativo.`);
+      if (used < 0) bad.push(`KIT fila ${i+1}: usado negativo.`);
+      if (pack > 0 && used > pack) warn.push(`KIT fila ${i+1}: usado (${used}) > envase (${pack}). Revisá unidad/definición.`);
+    });
 
-    // Coherence checks
-    const issues = [];
-    const warnings = [];
-
-    if (!(v.weeksYear >= 0 && v.weeksYear <= 53)) issues.push(`Semanas trabajadas (${v.weeksYear}) fuera de 0–53.`);
-    if (v.weeklyUnits <= 0) issues.push(`No hay días trabajados: unidades día/semana = ${fmt(v.weeklyUnits,1)}.`);
-    if (diasEfectivos > 366) issues.push(`Días efectivos/año (${fmt(diasEfectivos,1)}) > 366: imposible. Revisá semanas y calendario.`);
-    if (!(v.fte > 0)) issues.push(`FTE debe ser > 0.`);
-    if (!(v.tc > 0)) issues.push(`Tipo de cambio debe ser > 0 para USD.`);
-    if (!(v.precioServicio > 0)) issues.push(`Precio servicio debe ser > 0.`);
-    if (!(v.clientesDia >= 0)) issues.push(`Clientes/día inválido (${v.clientesDia}).`);
-    if (!(v.pctColor >= 0 && v.pctColor <= 1)) issues.push(`%Color fuera de 0–100.`);
-
-    if (!Array.isArray(kitRows) || kitRows.length === 0) issues.push(`KIT vacío: agregá productos o cargá ejemplo.`);
-    if (Array.isArray(kitRows)) {
-      kitRows.forEach((r, i) => {
-        const gp = Number(r.pack)||0;
-        const pr = Number(r.price)||0;
-        const gu = Number(r.used)||0;
-        if (gp <= 0) issues.push(`KIT fila ${i+1}: envase = ${gp} (debe ser > 0).`);
-        if (pr < 0) issues.push(`KIT fila ${i+1}: precio negativo (${pr}).`);
-        if (gu < 0) issues.push(`KIT fila ${i+1}: usado negativo (${gu}).`);
-        if (gp > 0 && gu > gp) warnings.push(`KIT fila ${i+1}: usado (${gu}) > envase (${gp}). ¿Seguro que el usado está por kit y no por servicio?`);
-      });
+    const ratioCosto = (v.ticketMix > 0) ? (costoServ / v.ticketMix) : NaN;
+    if (isFinite(ratioCosto)){
+      if (ratioCosto > 0.60) warn.push(`Costo mix/servicio = ${fmt(ratioCosto*100,1)}% del ticket mix: muy alto.`);
+      if (ratioCosto < 0.05) warn.push(`Costo mix/servicio = ${fmt(ratioCosto*100,1)}% del ticket mix: muy bajo (quizá falta algo del mix).`);
     }
 
-    const ratioCosto = (v.precioServicio > 0) ? (costoPorServ / v.precioServicio) : NaN;
-    if (isFinite(ratioCosto)) {
-      if (ratioCosto > 0.60) warnings.push(`Costo kit/servicio = ${fmt(ratioCosto*100,1)}% del precio: muy alto. Probable sobreconsumo o ticket mal definido.`);
-      if (ratioCosto < 0.05) warnings.push(`Costo kit/servicio = ${fmt(ratioCosto*100,1)}% del precio: muy bajo. Puede faltar algo del kit (oxidante/deco/tratamiento).`);
+    if (margenMixUyu < 0) bad.push(`Margen mix anual NEGATIVO (facturación mix < costo mix).`);
+    if (isFinite(retornoVenta) && retornoVenta < 0) bad.push(`Retorno por venta negativo.`);
+
+    if (v.salarioMensual > 0 && isFinite(contribFte) && contribFte < 0){
+      warn.push(`Contribución/FTE negativa con ese salario. (No “cierra” sólo con el margen del mix.)`);
     }
 
-    if (margenPorServicio < 0) issues.push(`Margen por servicio negativo (Precio < Costo kit).`);
-    if (retornoVenta < 0) warnings.push(`Retorno por venta negativo: el kit está comiéndose la facturación de color.`);
-    if (v.salarioMensual > 0 && contribucion < 0) warnings.push(`Contribución/FTE negativa con ese salario: este escenario no “cierra” sin otros ingresos/servicios.`);
+    if (!bad.length && !warn.length){
+      ok.push("Datos consistentes dentro de rangos razonables.");
+      setStatus("ok", "OK");
+    } else if (!bad.length && warn.length){
+      setStatus("warn", `Advertencias: ${warn.length}`);
+    } else {
+      setStatus("bad", `Incoherencias: ${bad.length} · Adv: ${warn.length}`);
+    }
 
-    // Badge
-    if (issues.length > 0) setBadge("bad", `Incoherencias: ${issues.length} · Adv: ${warnings.length}`);
-    else if (warnings.length > 0) setBadge("warn", `Advertencias: ${warnings.length}`);
-    else setBadge("ok", "OK");
-
-    // Render checks list
-    const ul = $("checks");
+    const ul = $("cohList");
     ul.innerHTML = "";
-    const lines = [];
-    issues.forEach(s => lines.push(`<li class="bad">${esc(s)}</li>`));
-    warnings.forEach(s => lines.push(`<li class="warn">${esc(s)}</li>`));
-    if (lines.length === 0) lines.push(`<li class="ok">Consistente: no vi incoherencias con los rangos básicos.</li>`);
-    ul.innerHTML = lines.join("");
-
-    // save state for print
-    window.__calcState = {
-      v, diasTeoricos, feriadosDescontados, diasEfectivos,
-      serviciosColor, costoPorServ, sellIn, sellInPorFte, sellInPorFteUsd,
-      factColor, factTotal,
-      margenPorServicio, margenAnualTotal, retornoVenta,
-      costoLaboralAnual, margenAnualFte, contribucion, ros, roi,
-      holidaysApplied,
-      kitRows: JSON.parse(JSON.stringify(kitRows)),
-      kitTotal: kit.totalKit,
-      kitCps: kit.cps
+    const addLi = (txt, cls)=>{
+      const li = document.createElement("li");
+      li.className = cls;
+      li.textContent = txt;
+      ul.appendChild(li);
     };
+    bad.forEach(t=>addLi(t, "liBad"));
+    warn.forEach(t=>addLi(t, "liWarn"));
+    ok.forEach(t=>addLi(t, "liOk"));
   }
 
-  function addKV(container, key, value) {
-    const k = document.createElement("div");
-    k.textContent = key;
-    const v = document.createElement("div");
-    v.className = "val";
-    v.textContent = value;
-    container.appendChild(k);
-    container.appendChild(v);
-  }
-
-  function buildPrintSummary() {
-    const s = window.__calcState;
-    const now = new Date();
-    $("printTimestamp").textContent = `Generado: ${now.toLocaleString("es-UY")} · Año feriados: ${s.v.year}`;
-
-    const printInputs = $("printInputs");
-    printInputs.innerHTML = "";
-    addKV(printInputs, "Semanas/año", fmt(s.v.weeksYear, 0));
-    addKV(printInputs, "Unidades día/semana", fmt(s.v.weeklyUnits, 1));
-    addKV(printInputs, "Días teóricos/año", fmt(s.diasTeoricos, 1));
-    addKV(printInputs, "Feriados descontados", fmt(s.feriadosDescontados, 1));
-    addKV(printInputs, "Días efectivos/año", fmt(s.diasEfectivos, 1));
-    addKV(printInputs, "Clientes por día", fmt(s.v.clientesDia, 1));
-    addKV(printInputs, "% servicios de color", `${Math.round(s.v.pctColor * 100)}%`);
-    addKV(printInputs, "Precio servicio color (UYU)", `$ ${fmt(s.v.precioServicio, 0)}`);
-    addKV(printInputs, "FTE", fmt(s.v.fte, 1));
-    addKV(printInputs, "TC (UYU/USD)", fmt(s.v.tc, 2));
-    addKV(printInputs, "% del total que es color", `${Math.round(s.v.pesoColor * 100)}%`);
-    addKV(printInputs, "Servicios por KIT", fmt(s.v.serviciosPorKit, 2));
-    addKV(printInputs, "Costo KIT por servicio (UYU)", `$ ${fmt(s.kitCps, 0)}`);
-    addKV(printInputs, "Salario mensual por FTE", `$ ${fmt(s.v.salarioMensual, 0)}`);
-    addKV(printInputs, "Factor cargas", fmt(s.v.factorCargas, 2));
-    addKV(printInputs, "Inversión por FTE", `$ ${fmt(s.v.inversionFte, 0)}`);
-    addKV(printInputs, "Carnaval", s.v.includeCarnaval === "yes" ? "Descontado" : "No");
-    addKV(printInputs, "Turismo", s.v.turismoMode === "week" ? "Semana completa" : (s.v.turismoMode === "thu_fri" ? "Solo Jue+Vie" : "No"));
-
-    const ps = $("printSchedule");
-    ps.innerHTML = "";
-    for (const d of dayDefs) {
-      const selVal = $(`day_${d.key}`).value;
-      const tr = document.createElement("tr");
-      tr.innerHTML = `<td>${d.label}</td><td>${scheduleLabel(selVal)} (${selVal})</td>`;
-      ps.appendChild(tr);
-    }
-
-    const ph = $("printHolidays");
-    ph.innerHTML = "";
-    if (s.holidaysApplied.length === 0) {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `<td colspan="3" class="mono">Ninguno (según días trabajados)</td>`;
-      ph.appendChild(tr);
-    } else {
-      for (const it of s.holidaysApplied) {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `<td>${isoDate(it.date)}</td><td>${esc(it.name)}</td><td class="right mono">${fmt(it.unit,1)}</td>`;
-        ph.appendChild(tr);
-      }
-    }
-
-    const pk = $("printKit");
-    pk.innerHTML = "";
-    if (!s.kitRows || s.kitRows.length === 0) {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `<td colspan="5" class="mono">KIT vacío</td>`;
-      pk.appendChild(tr);
-    } else {
-      s.kitRows.forEach(r => {
-        const gp = Number(r.pack)||0, pr = Number(r.price)||0, gu = Number(r.used)||0;
-        const cost = gp>0 ? pr*(gu/gp) : 0;
-        const tr = document.createElement("tr");
-        tr.innerHTML = `<td>${esc(r.name||"")}</td><td class="right mono">${fmt(gp,1)}</td><td class="right mono">${fmt(pr,2)}</td><td class="right mono">${fmt(gu,1)}</td><td class="right mono">${fmt(cost,2)}</td>`;
-        pk.appendChild(tr);
-      });
-    }
-
-    const pr = $("printResults");
-    pr.innerHTML = "";
-    addKV(pr, "Servicios color/año", fmt(s.serviciosColor, 0));
-    addKV(pr, "Sell-in anual (UYU)", `$ ${fmt(s.sellIn, 0)}`);
-    addKV(pr, "Sell-in por FTE (UYU)", `$ ${fmt(s.sellInPorFte, 0)}`);
-    addKV(pr, "Facturación color (UYU)", `$ ${fmt(s.factColor, 0)}`);
-    addKV(pr, "Margen anual total (UYU)", `$ ${fmt(s.margenAnualTotal, 0)}`);
-    addKV(pr, "Retorno por venta", isFinite(s.retornoVenta) ? fmt(s.retornoVenta*100,1)+"%" : "—");
-    addKV(pr, "Facturación total salón (UYU)", `$ ${fmt(s.factTotal, 0)}`);
-
-    const pp = $("printProfit");
-    pp.innerHTML = "";
-    addKV(pp, "Costo laboral anual por FTE", `$ ${fmt(s.costoLaboralAnual, 0)}`);
-    addKV(pp, "Margen anual por FTE", `$ ${fmt(s.margenAnualFte, 0)}`);
-    addKV(pp, "Contribución por FTE", `$ ${fmt(s.contribucion, 0)}`);
-    addKV(pp, "ROS por FTE", isFinite(s.ros) ? fmt(s.ros*100,1)+"%" : "—");
-    addKV(pp, "ROI por FTE", isFinite(s.roi) ? fmt(s.roi*100,1)+"%" : "—");
-  }
-
-  function bind() {
+  function bind(){
     const ids = [
-      "year","weeksYear","clientesDia","pctColor","precioServicio","fte","tc","pesoColor",
-      "turismoMode","includeCarnaval",
-      "serviciosPorKit","redondeoCosto",
-      "salarioMensual","factorCargas","inversionFte"
+      "year","weeksYear","puestos","servPorPuesto","pctMix","tc","ticketMix","ticketNoMix",
+      "serviciosPorKit","redondeoCosto","mixNombre",
+      "fte","salarioMensual","factorCargas","inversionFte"
     ];
-    for (const id of ids) {
+    ids.forEach(id=>{
       $(id).addEventListener("input", calc);
       $(id).addEventListener("change", calc);
-    }
+    });
 
-    for (const d of dayDefs) {
-      $(`day_${d.key}`).addEventListener("change", calc);
-      $(`day_${d.key}`).addEventListener("input", calc);
-    }
-
-    $("presetMarSab").addEventListener("click", () => setSchedule({ mon:0, tue:1, wed:1, thu:1, fri:1, sat:1, sun:0 }));
-    $("presetMedioSab").addEventListener("click", () => setSchedule({ mon:0, tue:1, wed:1, thu:1, fri:1, sat:0.5, sun:0 }));
-    $("presetFullWeek").addEventListener("click", () => setSchedule({ mon:1, tue:1, wed:1, thu:1, fri:1, sat:1, sun:0 }));
-
-    $("addKitRow").addEventListener("click", () => {
+    $("addKitRow").addEventListener("click", ()=>{
       kitRows.push({ name:"", pack:0, price:0, used:0 });
       renderKit();
       calc();
     });
 
-    $("loadKitExample").addEventListener("click", () => {
+    $("loadExample").addEventListener("click", ()=>{
       kitRows = [
         { name:"Color (tubo)", pack:60, price:586, used:30 },
         { name:"Oxidante (1L)", pack:1000, price:1103, used:60 },
@@ -911,17 +1018,55 @@
 
     $("calcNow").addEventListener("click", calc);
 
-    $("exportPdf").addEventListener("click", () => {
-      calc(); // asegurar estado
-      buildPrintSummary();
-      window.print();
+    $("resetAll").addEventListener("click", ()=>{
+      // reset inputs (mantengo año/semana por defecto de tu screenshot)
+      $("year").value = 2026;
+      $("weeksYear").value = 48;
+      $("puestos").value = 1;
+      $("servPorPuesto").value = 3;
+      $("pctMix").value = 60;
+      $("tc").value = 38;
+      $("ticketMix").value = 2500;
+      $("ticketNoMix").value = 2500;
+
+      $("serviciosPorKit").value = 1;
+      $("redondeoCosto").value = 1;
+      $("mixNombre").value = "Mix Color";
+
+      $("fte").value = 3;
+      $("salarioMensual").value = 0;
+      $("factorCargas").value = 1.00;
+      $("inversionFte").value = 0;
+
+      // calendario: Mar–Sáb trabaja, Dom no, Lun no (como tu ejemplo)
+      const preset = { mon:0, tue:1, wed:1, thu:1, fri:1, sat:1, sun:0 };
+      for (const d of days){
+        const unit = preset[d.key];
+        $(`work_${d.key}`).checked = unit>0;
+        $(`half_${d.key}`).checked = unit===0.5;
+        updateDayUnit(d.key);
+      }
+
+      kitRows = [];
+      renderKit();
+      calc();
     });
   }
 
   // init
-  buildDaysUI();
-  // Default schedule: Mar–Sáb completos
-  setSchedule({ mon:0, tue:1, wed:1, thu:1, fri:1, sat:1, sun:0 });
+  buildDays();
+
+  // preset Mar–Sáb trabaja completo
+  const preset = { mon:0, tue:1, wed:1, thu:1, fri:1, sat:1, sun:0 };
+  for (const d of days){
+    const unit = preset[d.key];
+    $(`work_${d.key}`).checked = unit>0;
+    $(`half_${d.key}`).checked = unit===0.5;
+    updateDayUnit(d.key);
+  }
+
+  // start kit with 1 row empty
+  kitRows = [{ name:"", pack:0, price:0, used:0 }];
   renderKit();
   bind();
   calc();
