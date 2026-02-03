@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calculadora Potencial (Paso 1) + Rentabilidad</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; line-height: 1.35; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 1180px; }
+    .card { border: 1px solid #ddd; border-radius: 12px; padding: 16px; }
+    .row { display: grid; grid-template-columns: 1.45fr 1fr; gap: 10px; align-items: center; margin: 10px 0; }
+    label { font-weight: 600; }
+    input[type="number"], select { width: 100%; padding: 8px; border-radius: 10px; border: 1px solid #ccc; }
+    input[type="range"] { width: 100%; }
+    .hint { color: #666; font-size: 12px; }
+    .out { font-size: 18px; font-weight: 800; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .small { font-size: 13px; color: #333; }
+    .btns { display:flex; gap:10px; flex-wrap: wrap; margin-top: 10px; }
+    button { padding: 8px 12px; border-radius: 10px; border: 1px solid #bbb; background: #f7f7f7; cursor: pointer; }
+    button:hover { background: #eee; }
+    .daysTable { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    .daysTable th, .daysTable td { border-bottom: 1px solid #eee; padding: 8px 6px; text-align: left; vertical-align: top; }
+    .pill { display:inline-block; padding: 2px 8px; border:1px solid #ddd; border-radius: 999px; font-size: 12px; color:#444; }
+    hr { border: none; border-top: 1px solid #eee; margin: 14px 0; }
+    .twoCols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .box { border: 1px dashed #ddd; border-radius: 10px; padding: 10px; margin-top: 10px; }
+    .table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    .table th, .table td { border-bottom: 1px solid #eee; padding: 6px; text-align: left; }
+    .table td:last-child, .right { text-align: right; }
+    .kpiLine { display:flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed #eee; }
+    .kpiLine b { font-weight: 900; }
+
+    @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+
+    /* ===== Print summary ===== */
+    #printArea { display: none; }
+    #printArea .printGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    #printArea h2 { margin: 0 0 8px; }
+    #printArea h3 { margin: 14px 0 6px; }
+    #printArea table { width: 100%; border-collapse: collapse; }
+    #printArea th, #printArea td { border-bottom: 1px solid #ddd; padding: 6px; text-align: left; }
+    #printArea .kv { display: grid; grid-template-columns: 1.6fr 1fr; gap: 10px; }
+    #printArea .kv div { padding: 6px 0; border-bottom: 1px dashed #ddd; }
+    #printArea .val { font-weight: 800; }
+    #printArea .big { font-size: 18px; font-weight: 900; }
+
+    @media print {
+      body { margin: 0; padding: 24px; }
+      .grid, .btns, button { display: none !important; }
+      #printArea { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Calculadora Potencial — Paso 1 + Rentabilidad (ROS/ROI)</h1>
+  <p class="small">
+    Base (Paso 1):
+    <span class="mono">ServiciosColor = DíasEfectivos × Clientes/día × %Color</span> ·
+    <span class="mono">SellIn = ServiciosColor × (PrecioServicio × %CostoProducto)</span> ·
+    <span class="mono">SellIn/FTE = SellIn ÷ FTE</span>
+  </p>
+
+  <div class="grid">
+    <!-- ===== INPUTS ===== -->
+    <div class="card">
+      <h2>Inputs</h2>
+
+      <div class="twoCols">
+        <div>
+          <div class="row">
+            <label for="year">Año (para feriados)</label>
+            <input id="year" type="number" min="2000" max="2100" step="1" value="2026">
+          </div>
+
+          <div class="row">
+            <label for="weeksYear">Semanas trabajadas al año</label>
+            <input id="weeksYear" type="number" min="0" max="53" step="1" value="52">
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="row" style="grid-template-columns: 1fr 1fr;">
+            <label for="turismoMode">Semana de Turismo</label>
+            <select id="turismoMode">
+              <option value="week">Semana completa (Lun–Dom)</option>
+              <option value="thu_fri">Solo Jue+Vie</option>
+              <option value="off">No descontar Turismo</option>
+            </select>
+          </div>
+          <div class="row" style="grid-template-columns: 1fr 1fr;">
+            <label for="includeCarnaval">Carnaval</label>
+            <select id="includeCarnaval">
+              <option value="yes">Descontar Lunes y Martes</option>
+              <option value="no">No descontar</option>
+            </select>
+          </div>
+          <div class="hint">
+            Descuenta feriados <b>solo</b> si caen en días trabajados (y según completo/medio).
+          </div>
+        </div>
+      </div>
+
+      <h3>Calendario del salón</h3>
+      <p class="hint">Cada día: Completo (=1), Medio (=0,5) o Cerrado (=0).</p>
+
+      <table class="daysTable" aria-label="Días de la semana">
+        <thead>
+          <tr><th>Día</th><th>Jornada</th></tr>
+        </thead>
+        <tbody id="daysBody"></tbody>
+      </table>
+
+      <hr />
+
+      <h3>Días efectivos (con feriados)</h3>
+      <div class="kpiLine"><span>Unidades de día por semana</span><b class="mono" id="weeklyUnits">—</b></div>
+      <div class="kpiLine"><span>Días teóricos (semana × semanas)</span><b class="mono" id="diasTeoricos">—</b></div>
+      <div class="kpiLine"><span>Feriados descontados</span><b class="mono" id="feriadosDescontados">—</b></div>
+      <div class="kpiLine"><span><b>Días efectivos al año</b></span><b class="mono" id="diasCalc">—</b></div>
+
+      <div class="box">
+        <div class="small"><b>Feriados usados (UY)</b></div>
+        <table class="table">
+          <thead>
+            <tr><th>Fecha</th><th>Nombre</th><th class="right">Descuenta</th></tr>
+          </thead>
+          <tbody id="feriadosBody"></tbody>
+        </table>
+        <div class="hint">“Descuenta” depende de si el salón trabaja ese día y si es completo/medio.</div>
+      </div>
+
+      <hr />
+
+      <div class="row">
+        <label for="clientesDia">Clientes por día (promedio)</label>
+        <input id="clientesDia" type="number" min="0" step="0.1" value="12">
+      </div>
+
+      <div class="row">
+        <label for="pctColor">% servicios de color</label>
+        <div>
+          <input id="pctColor" type="range" min="0" max="100" step="1" value="80">
+          <div class="hint"><span id="pctColorVal">80</span>%</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <label for="precioServicio">Precio servicio color (UYU)</label>
+        <input id="precioServicio" type="number" min="0" step="1" value="2000">
+      </div>
+
+      <div class="row">
+        <label for="pctCosto">% costo producto</label>
+        <div>
+          <input id="pctCosto" type="range" min="0" max="100" step="1" value="20">
+          <div class="hint"><span id="pctCostoVal">20</span>%</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <label for="fte">FTE (estilistas equivalentes)</label>
+        <input id="fte" type="number" min="0.1" step="0.1" value="3">
+      </div>
+
+      <div class="row">
+        <label for="tc">Tipo de cambio (UYU/USD)</label>
+        <input id="tc" type="number" min="0.01" step="0.01" value="38">
+      </div>
+
+      <hr />
+
+      <h3>Rentabilidad por colaborador</h3>
+      <div class="row">
+        <label for="salarioMensual">Salario mensual por FTE (UYU)</label>
+        <input id="salarioMensual" type="number" min="0" step="1" value="0">
+      </div>
+
+      <div class="row">
+        <label for="factorCargas">Factor cargas/beneficios</label>
+        <input id="factorCargas" type="number" min="1" step="0.01" value="1.00">
+      </div>
+      <div class="hint">Ej: 1,25 si querés incluir cargas / beneficios / aguinaldo prorrateado como factor simplificado.</div>
+
+      <div class="row">
+        <label for="margenBruto">% margen sobre sell-in</label>
+        <div>
+          <input id="margenBruto" type="range" min="0" max="100" step="1" value="0">
+          <div class="hint"><span id="margenBrutoVal">0</span>%</div>
+        </div>
+      </div>
+      <div class="hint">Esto es “cuánto te queda” del sell-in para cubrir sueldos y generar contribución. Si no lo sabés aún, dejalo en 0.</div>
+
+      <div class="row">
+        <label for="inversionFte">Inversión asignada por FTE (UYU)</label>
+        <input id="inversionFte" type="number" min="0" step="1" value="0">
+      </div>
+      <div class="hint">Para ROI “clásico”. Ej: stock promedio + activos asignados + crédito operativo por persona.</div>
+
+      <hr />
+
+      <h3>Opcional (para “Total salón”)</h3>
+      <div class="row">
+        <label for="pesoColor">% del total que es Color</label>
+        <div>
+          <input id="pesoColor" type="range" min="1" max="100" step="1" value="90">
+          <div class="hint"><span id="pesoColorVal">90</span>%</div>
+        </div>
+      </div>
+
+      <div class="btns">
+        <button id="presetMarSab">Preset: Mar–Sáb completos</button>
+        <button id="presetMedioSab">Preset: Mar–Vie completos + Sáb medio</button>
+        <button id="presetFullWeek">Preset: Lun–Sáb completos</button>
+        <button id="exportPdf">Exportar a PDF</button>
+      </div>
+
+      <div class="hint" style="margin-top:10px;">
+        <span class="pill">Tip</span> Exporta con “Guardar como PDF”. El PDF imprime un resumen con todos los valores.
+      </div>
+    </div>
+
+    <!-- ===== OUTPUTS ===== -->
+    <div class="card">
+      <h2>Resultados</h2>
+
+      <p class="small">Servicios color/año</p>
+      <div class="out mono" id="servColor">—</div>
+
+      <p class="small">Costo producto por servicio (UYU)</p>
+      <div class="out mono" id="costoPorServ">—</div>
+
+      <p class="small">Sell-in anual total (UYU)</p>
+      <div class="out mono" id="sellinUyu">—</div>
+
+      <p class="small">Sell-in anual por FTE (UYU)</p>
+      <div class="out mono" id="sellinUyuFte">—</div>
+
+      <p class="small">Sell-in anual por FTE (USD)</p>
+      <div class="out mono" id="sellinUsdFte">—</div>
+
+      <hr />
+
+      <h3>Rentabilidad por FTE</h3>
+      <p class="small">Costo laboral anual por FTE (UYU)</p>
+      <div class="out mono" id="costoLaboralAnual">—</div>
+
+      <p class="small">Margen bruto anual por FTE (UYU)</p>
+      <div class="out mono" id="margenBrutoAnual">—</div>
+
+      <p class="small">Contribución (margen - costo laboral) por FTE (UYU)</p>
+      <div class="out mono" id="contribucionFte">—</div>
+
+      <p class="small">ROS por FTE (Contribución / Sell-in)</p>
+      <div class="out mono" id="rosFte">—</div>
+
+      <p class="small">ROI por FTE (Contribución / Inversión asignada)</p>
+      <div class="out mono" id="roiFte">—</div>
+
+      <p class="hint">
+        Si Inversión por FTE = 0, el ROI clásico no se puede calcular (lo dejo en “—”).
+      </p>
+
+      <p class="small">ROI proxy (Contribución / Costo laboral)</p>
+      <div class="out mono" id="roiProxy">—</div>
+
+      <hr />
+
+      <h3>Extras (facturación)</h3>
+      <p class="small">Facturación color (UYU)</p>
+      <div class="out mono" id="factColor">—</div>
+
+      <p class="small">Facturación total del salón (UYU)</p>
+      <div class="out mono" id="factTotal">—</div>
+
+      <p class="hint">Total = FactColor / (%PesoColor).</p>
+    </div>
+  </div>
+
+  <!-- ===== PRINT AREA ===== -->
+  <section id="printArea">
+    <h2>Resumen de escenario</h2>
+    <p class="small" id="printTimestamp"></p>
+
+    <div class="printGrid">
+      <div>
+        <h3>Inputs</h3>
+        <div class="kv" id="printInputs"></div>
+
+        <h3>Calendario del salón</h3>
+        <table>
+          <thead><tr><th>Día</th><th>Jornada</th></tr></thead>
+          <tbody id="printSchedule"></tbody>
+        </table>
+
+        <h3>Feriados descontados</h3>
+        <table>
+          <thead><tr><th>Fecha</th><th>Nombre</th><th class="right">Unidad</th></tr></thead>
+          <tbody id="printHolidays"></tbody>
+        </table>
+      </div>
+
+      <div>
+        <h3>Resultados</h3>
+        <div class="kv" id="printResults"></div>
+
+        <h3>Rentabilidad (por FTE)</h3>
+        <div class="kv" id="printProfit"></div>
+
+        <h3>Extras</h3>
+        <div class="kv" id="printExtras"></div>
+      </div>
+    </div>
+  </section>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  const dayDefs = [
+    { key: "mon", label: "Lunes", idx: 1 },
+    { key: "tue", label: "Martes", idx: 2 },
+    { key: "wed", label: "Miércoles", idx: 3 },
+    { key: "thu", label: "Jueves", idx: 4 },
+    { key: "fri", label: "Viernes", idx: 5 },
+    { key: "sat", label: "Sábado", idx: 6 },
+    { key: "sun", label: "Domingo", idx: 0 },
+  ];
+
+  const dayOptions = [
+    { value: "0",   text: "Cerrado" },
+    { value: "0.5", text: "Medio" },
+    { value: "1",   text: "Completo" },
+  ];
+
+  function fmt(n, dec=0) {
+    if (!isFinite(n)) return "—";
+    return n.toLocaleString("es-UY", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  }
+  function pad2(n){ return String(n).padStart(2,"0"); }
+  function isoDate(d){ return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; }
+  function addDays(date, delta){
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    d.setDate(d.getDate() + delta);
+    return d;
+  }
+
+  function buildDaysUI() {
+    const body = $("daysBody");
+    body.innerHTML = "";
+    for (const d of dayDefs) {
+      const tr = document.createElement("tr");
+      const td1 = document.createElement("td"); td1.textContent = d.label;
+      const td2 = document.createElement("td");
+      const sel = document.createElement("select"); sel.id = `day_${d.key}`;
+      for (const opt of dayOptions) {
+        const o = document.createElement("option");
+        o.value = opt.value;
+        o.textContent = `${opt.text} (${opt.value})`;
+        sel.appendChild(o);
+      }
+      td2.appendChild(sel);
+      tr.appendChild(td1); tr.appendChild(td2);
+      body.appendChild(tr);
+    }
+  }
+
+  function getDayUnitByWeekdayIndex() {
+    const map = {0:0,1:0,2:0,3:0,4:0,5:0,6:0};
+    for (const d of dayDefs) map[d.idx] = Number($(`day_${d.key}`).value);
+    return map;
+  }
+
+  function getWeeklyDayUnits() {
+    let sum = 0;
+    for (const d of dayDefs) sum += Number($(`day_${d.key}`).value) || 0;
+    return sum;
+  }
+
+  // Easter Sunday (Meeus/Jones/Butcher)
+  function easterSunday(year){
+    const a = year % 19;
+    const b = Math.floor(year / 100);
+    const c = year % 100;
+    const d = Math.floor(b / 4);
+    const e = b % 4;
+    const f = Math.floor((b + 8) / 25);
+    const g = Math.floor((b - f + 1) / 3);
+    const h = (19*a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4);
+    const k = c % 4;
+    const l = (32 + 2*e + 2*i - h - k) % 7;
+    const m = Math.floor((a + 11*h + 22*l) / 451);
+    const month = Math.floor((h + l - 7*m + 114) / 31);
+    const day = ((h + l - 7*m + 114) % 31) + 1;
+    return new Date(year, month-1, day);
+  }
+
+  function getUYHolidays(year){
+    const fixed = [
+      { name: "Año Nuevo", date: new Date(year, 0, 1) },
+      { name: "Día de los Trabajadores", date: new Date(year, 4, 1) },
+      { name: "Natalicio de Artigas", date: new Date(year, 5, 19) },
+      { name: "Jura de la Constitución", date: new Date(year, 6, 18) },
+      { name: "Declaratoria de la Independencia", date: new Date(year, 7, 25) },
+      { name: "Día de los Difuntos", date: new Date(year, 10, 2) },
+      { name: "Navidad", date: new Date(year, 11, 25) },
+    ];
+
+    const easter = easterSunday(year);
+    const carnaval = [
+      { name: "Carnaval (Lunes)", date: addDays(easter, -48) },
+      { name: "Carnaval (Martes)", date: addDays(easter, -47) },
+    ];
+
+    const turismoWeek = [];
+    for(let k=-6;k<=0;k++) turismoWeek.push(addDays(easter, k));
+    const turismoWeekNamed = turismoWeek.map((d, idx) => {
+      const names = ["Turismo (Lunes)","Turismo (Martes)","Turismo (Miércoles)","Turismo (Jueves)","Turismo (Viernes)","Turismo (Sábado)","Turismo (Domingo)"];
+      return { name: names[idx], date: d };
+    });
+    const turismoThuFri = [
+      { name: "Turismo (Jueves)", date: turismoWeek[3] },
+      { name: "Turismo (Viernes)", date: turismoWeek[4] },
+    ];
+
+    return { fixed, carnaval, turismoWeek: turismoWeekNamed, turismoThuFri };
+  }
+
+  function read() {
+    return {
+      year: Number($("year").value),
+      weeksYear: Number($("weeksYear").value),
+      weeklyUnits: getWeeklyDayUnits(),
+      dayUnitMap: getDayUnitByWeekdayIndex(),
+      clientesDia: Number($("clientesDia").value),
+      pctColor: Number($("pctColor").value) / 100,
+      precioServicio: Number($("precioServicio").value),
+      pctCosto: Number($("pctCosto").value) / 100,
+      fte: Number($("fte").value),
+      tc: Number($("tc").value),
+      pesoColor: Number($("pesoColor").value) / 100,
+      turismoMode: $("turismoMode").value,
+      includeCarnaval: $("includeCarnaval").value,
+
+      salarioMensual: Number($("salarioMensual").value),
+      factorCargas: Number($("factorCargas").value),
+      margenBruto: Number($("margenBruto").value) / 100,
+      inversionFte: Number($("inversionFte").value),
+    };
+  }
+
+  function buildFeriadosTable(year, turismoMode, includeCarnaval, dayUnitMap){
+    const tbody = $("feriadosBody");
+    tbody.innerHTML = "";
+
+    const h = getUYHolidays(year);
+    let list = [...h.fixed];
+    if (includeCarnaval === "yes") list = list.concat(h.carnaval);
+    if (turismoMode === "week") list = list.concat(h.turismoWeek);
+    if (turismoMode === "thu_fri") list = list.concat(h.turismoThuFri);
+    list.sort((a,b)=>a.date - b.date);
+
+    for (const it of list) {
+      const wd = it.date.getDay();
+      const unit = Number(dayUnitMap[wd] || 0);
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${isoDate(it.date)}</td><td>${it.name}</td><td class="right mono">${fmt(unit,1)}</td>`;
+      tbody.appendChild(tr);
+    }
+    return list;
+  }
+
+  function calc() {
+    const v = read();
+
+    $("pctColorVal").textContent = Math.round(v.pctColor * 100);
+    $("pctCostoVal").textContent = Math.round(v.pctCosto * 100);
+    $("pesoColorVal").textContent = Math.round(v.pesoColor * 100);
+    $("margenBrutoVal").textContent = Math.round(v.margenBruto * 100);
+
+    const holidays = buildFeriadosTable(v.year, v.turismoMode, v.includeCarnaval, v.dayUnitMap);
+
+    const diasTeoricos = v.weeklyUnits * v.weeksYear;
+
+    let feriadosDescontados = 0;
+    const holidaysApplied = [];
+    for (const it of holidays) {
+      const wd = it.date.getDay();
+      const unit = Number(v.dayUnitMap[wd] || 0);
+      if (unit > 0) {
+        feriadosDescontados += unit;
+        holidaysApplied.push({ ...it, unit });
+      }
+    }
+
+    const diasEfectivos = Math.max(0, diasTeoricos - feriadosDescontados);
+
+    $("weeklyUnits").textContent = fmt(v.weeklyUnits, 1);
+    $("diasTeoricos").textContent = fmt(diasTeoricos, 1);
+    $("feriadosDescontados").textContent = fmt(feriadosDescontados, 1);
+    $("diasCalc").textContent = fmt(diasEfectivos, 1);
+
+    // Paso 1
+    const serviciosColor = diasEfectivos * v.clientesDia * v.pctColor;
+    const costoPorServ = v.precioServicio * v.pctCosto;
+    const sellIn = serviciosColor * costoPorServ;
+
+    const sellInPorFte = sellIn / v.fte;
+    const sellInPorFteUsd = sellInPorFte / v.tc;
+
+    // Extras facturación
+    const factColor = serviciosColor * v.precioServicio;
+    const factTotal = factColor / v.pesoColor;
+
+    // Rentabilidad por FTE (capa agregada)
+    const costoLaboralAnual = v.salarioMensual * 12 * (isFinite(v.factorCargas) ? v.factorCargas : 1);
+    const margenBrutoAnual = sellInPorFte * v.margenBruto;
+    const contribucion = margenBrutoAnual - costoLaboralAnual;
+
+    const ros = (sellInPorFte > 0) ? (contribucion / sellInPorFte) : NaN;
+
+    // ROI clásico vs inversión
+    const roi = (v.inversionFte > 0) ? (contribucion / v.inversionFte) : NaN;
+
+    // ROI proxy vs costo laboral (sirve para comparar escenarios)
+    const roiProxy = (costoLaboralAnual > 0) ? (contribucion / costoLaboralAnual) : NaN;
+
+    // UI outputs
+    $("servColor").textContent = fmt(serviciosColor, 0);
+    $("costoPorServ").textContent = "$ " + fmt(costoPorServ, 0);
+    $("sellinUyu").textContent = "$ " + fmt(sellIn, 0);
+    $("sellinUyuFte").textContent = "$ " + fmt(sellInPorFte, 0);
+    $("sellinUsdFte").textContent = "USD " + fmt(sellInPorFteUsd, 0);
+
+    $("factColor").textContent = "$ " + fmt(factColor, 0);
+    $("factTotal").textContent = "$ " + fmt(factTotal, 0);
+
+    $("costoLaboralAnual").textContent = "$ " + fmt(costoLaboralAnual, 0);
+    $("margenBrutoAnual").textContent = "$ " + fmt(margenBrutoAnual, 0);
+    $("contribucionFte").textContent = "$ " + fmt(contribucion, 0);
+    $("rosFte").textContent = isFinite(ros) ? fmt(ros * 100, 1) + "%" : "—";
+    $("roiFte").textContent = isFinite(roi) ? fmt(roi * 100, 1) + "%" : "—";
+    $("roiProxy").textContent = isFinite(roiProxy) ? fmt(roiProxy * 100, 1) + "%" : "—";
+
+    window.__calcState = {
+      v, diasTeoricos, feriadosDescontados, diasEfectivos,
+      serviciosColor, costoPorServ, sellIn, sellInPorFte, sellInPorFteUsd,
+      factColor, factTotal, holidaysApplied,
+      costoLaboralAnual, margenBrutoAnual, contribucion, ros, roi, roiProxy
+    };
+  }
+
+  function scheduleLabel(valueStr) {
+    const opt = dayOptions.find(o => o.value === valueStr);
+    return opt ? opt.text : "—";
+  }
+
+  function setSchedule(map) {
+    for (const d of dayDefs) {
+      const val = map[d.key];
+      if (val === undefined) continue;
+      $(`day_${d.key}`).value = String(val);
+    }
+    calc();
+  }
+
+  function addKV(container, key, value) {
+    const k = document.createElement("div");
+    k.textContent = key;
+    const v = document.createElement("div");
+    v.className = "val";
+    v.textContent = value;
+    container.appendChild(k);
+    container.appendChild(v);
+  }
+
+  function buildPrintSummary() {
+    const s = window.__calcState;
+    const now = new Date();
+    $("printTimestamp").textContent = `Generado: ${now.toLocaleString("es-UY")} · Año feriados: ${s.v.year}`;
+
+    const printInputs = $("printInputs");
+    printInputs.innerHTML = "";
+    addKV(printInputs, "Semanas trabajadas/año", fmt(s.v.weeksYear, 0));
+    addKV(printInputs, "Unidades día/semana", fmt(s.v.weeklyUnits, 1));
+    addKV(printInputs, "Días teóricos/año", fmt(s.diasTeoricos, 1));
+    addKV(printInputs, "Feriados descontados", fmt(s.feriadosDescontados, 1));
+    addKV(printInputs, "Días efectivos/año", fmt(s.diasEfectivos, 1));
+    addKV(printInputs, "Clientes por día (prom.)", fmt(s.v.clientesDia, 1));
+    addKV(printInputs, "% servicios de color", `${Math.round(s.v.pctColor * 100)}%`);
+    addKV(printInputs, "Precio servicio color (UYU)", `$ ${fmt(s.v.precioServicio, 0)}`);
+    addKV(printInputs, "% costo producto", `${Math.round(s.v.pctCosto * 100)}%`);
+    addKV(printInputs, "FTE", fmt(s.v.fte, 1));
+    addKV(printInputs, "Tipo de cambio (UYU/USD)", fmt(s.v.tc, 2));
+    addKV(printInputs, "% del total que es Color", `${Math.round(s.v.pesoColor * 100)}%`);
+    addKV(printInputs, "Carnaval", s.v.includeCarnaval === "yes" ? "Descontado" : "No descontado");
+    addKV(printInputs, "Turismo", s.v.turismoMode === "week" ? "Semana completa" : (s.v.turismoMode === "thu_fri" ? "Solo Jue+Vie" : "No descontar"));
+    addKV(printInputs, "Salario mensual por FTE", `$ ${fmt(s.v.salarioMensual, 0)}`);
+    addKV(printInputs, "Factor cargas", fmt(s.v.factorCargas, 2));
+    addKV(printInputs, "Margen bruto sobre sell-in", `${Math.round(s.v.margenBruto * 100)}%`);
+    addKV(printInputs, "Inversión por FTE (para ROI)", `$ ${fmt(s.v.inversionFte, 0)}`);
+
+    const ps = $("printSchedule");
+    ps.innerHTML = "";
+    for (const d of dayDefs) {
+      const selVal = $(`day_${d.key}`).value;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${d.label}</td><td>${scheduleLabel(selVal)} (${selVal})</td>`;
+      ps.appendChild(tr);
+    }
+
+    const ph = $("printHolidays");
+    ph.innerHTML = "";
+    if (s.holidaysApplied.length === 0) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td colspan="3" class="mono">Ninguno (según días trabajados)</td>`;
+      ph.appendChild(tr);
+    } else {
+      for (const it of s.holidaysApplied) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${isoDate(it.date)}</td><td>${it.name}</td><td class="right mono">${fmt(it.unit,1)}</td>`;
+        ph.appendChild(tr);
+      }
+    }
+
+    const pr = $("printResults");
+    pr.innerHTML = "";
+    addKV(pr, "Servicios color/año", fmt(s.serviciosColor, 0));
+    addKV(pr, "Costo producto por servicio (UYU)", `$ ${fmt(s.costoPorServ, 0)}`);
+    addKV(pr, "Sell-in anual total (UYU)", `$ ${fmt(s.sellIn, 0)}`);
+    addKV(pr, "Sell-in anual por FTE (UYU)", `$ ${fmt(s.sellInPorFte, 0)}`);
+    addKV(pr, "Sell-in anual por FTE (USD)", `USD ${fmt(s.sellInPorFteUsd, 0)}`);
+
+    const pp = $("printProfit");
+    pp.innerHTML = "";
+    addKV(pp, "Costo laboral anual por FTE", `$ ${fmt(s.costoLaboralAnual, 0)}`);
+    addKV(pp, "Margen bruto anual por FTE", `$ ${fmt(s.margenBrutoAnual, 0)}`);
+    addKV(pp, "Contribución por FTE", `$ ${fmt(s.contribucion, 0)}`);
+    addKV(pp, "ROS (Contribución / Sell-in)", isFinite(s.ros) ? fmt(s.ros * 100, 1) + "%" : "—");
+    addKV(pp, "ROI (Contribución / Inversión)", isFinite(s.roi) ? fmt(s.roi * 100, 1) + "%" : "—");
+    addKV(pp, "ROI proxy (Contribución / Costo laboral)", isFinite(s.roiProxy) ? fmt(s.roiProxy * 100, 1) + "%" : "—");
+
+    const pe = $("printExtras");
+    pe.innerHTML = "";
+    addKV(pe, "Facturación color (UYU)", `$ ${fmt(s.factColor, 0)}`);
+    addKV(pe, "Facturación total del salón (UYU)", `$ ${fmt(s.factTotal, 0)}`);
+  }
+
+  function bind() {
+    const ids = [
+      "year","weeksYear","clientesDia","pctColor","precioServicio","pctCosto","fte","tc","pesoColor",
+      "turismoMode","includeCarnaval",
+      "salarioMensual","factorCargas","margenBruto","inversionFte"
+    ];
+    for (const id of ids) {
+      $(id).addEventListener("input", calc);
+      $(id).addEventListener("change", calc);
+    }
+
+    for (const d of dayDefs) {
+      $(`day_${d.key}`).addEventListener("change", calc);
+      $(`day_${d.key}`).addEventListener("input", calc);
+    }
+
+    $("presetMarSab").addEventListener("click", () => {
+      setSchedule({ mon:0, tue:1, wed:1, thu:1, fri:1, sat:1, sun:0 });
+    });
+    $("presetMedioSab").addEventListener("click", () => {
+      setSchedule({ mon:0, tue:1, wed:1, thu:1, fri:1, sat:0.5, sun:0 });
+    });
+    $("presetFullWeek").addEventListener("click", () => {
+      setSchedule({ mon:1, tue:1, wed:1, thu:1, fri:1, sat:1, sun:0 });
+    });
+
+    $("exportPdf").addEventListener("click", () => {
+      buildPrintSummary();
+      window.print();
+    });
+  }
+
+  // init
+  buildDaysUI();
+  // Default schedule: Mar–Sáb completos
+  setSchedule({ mon:0, tue:1, wed:1, thu:1, fri:1, sat:1, sun:0 });
+  bind();
+  calc();
+</script>
+</body>
+</html>
