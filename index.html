@@ -1,1075 +1,1515 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Potencial — Modelo físico-operativo (KIT real + feriados + facturación + rentabilidad)</title>
+  <title>Potencial Business Pro v5.1 — MASTER UY (G3)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <style>
     :root{
-      --bg: #070b12;
-      --panel: rgba(255,255,255,0.05);
-      --panel2: rgba(255,255,255,0.035);
-      --border: rgba(255,255,255,0.10);
-      --border2: rgba(255,255,255,0.14);
-      --text: rgba(255,255,255,0.92);
-      --muted: rgba(255,255,255,0.62);
-      --muted2: rgba(255,255,255,0.45);
-      --accent: #29d3a7;
-      --accent2: #2aa9ff;
-      --warn: #ffbe55;
-      --bad: #ff5a7a;
-      --ok: #2bd66f;
-      --shadow: 0 12px 40px rgba(0,0,0,0.38);
-      --radius: 16px;
-      --radius2: 14px;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      --sans: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      --bg:#070b14; --card:#111827; --accent:#2dd4bf;
+      --text:#f3f4f6; --border:#1f2937;
+      --pos:#10b981; --neg:#ef4444; --warn:#f59e0b;
+      --muted:#9ca3af; --panel:#030712;
     }
-
-    *{ box-sizing: border-box; }
-    body{
-      margin: 22px;
-      background: radial-gradient(1200px 700px at 30% -10%, rgba(42,169,255,0.13), transparent 60%),
-                  radial-gradient(900px 600px at 80% 10%, rgba(41,211,167,0.12), transparent 55%),
-                  var(--bg);
-      color: var(--text);
-      font-family: var(--sans);
-      line-height: 1.28;
-    }
-
-    h1{
-      margin: 0 0 10px;
-      font-size: 22px;
-      letter-spacing: 0.2px;
-    }
-    .sub{
-      margin: 0 0 18px;
-      color: var(--muted);
-      font-size: 13px;
-    }
-    .sub code{
-      font-family: var(--mono);
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.10);
-      padding: 2px 6px;
-      border-radius: 10px;
-      color: rgba(255,255,255,0.84);
-      white-space: nowrap;
-    }
-
-    .grid{
-      display: grid;
-      grid-template-columns: 1.18fr 0.82fr;
-      gap: 14px;
-      align-items: start;
-      max-width: 1300px;
-    }
-    @media (max-width: 1080px){
-      .grid{ grid-template-columns: 1fr; }
-    }
-
-    .card{
-      background: linear-gradient(180deg, rgba(255,255,255,0.055), rgba(255,255,255,0.03));
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      box-shadow: var(--shadow);
-      backdrop-filter: blur(10px);
-    }
-
-    .cardTitle{
-      display:flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 10px;
-    }
-    .cardTitle h2{
-      margin: 0;
-      font-size: 16px;
-      font-weight: 850;
-      letter-spacing: 0.2px;
-    }
-    .chip{
-      font-size: 12px;
-      padding: 6px 10px;
-      border-radius: 999px;
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.12);
-      color: rgba(255,255,255,0.78);
-      white-space: nowrap;
-    }
-
-    .section{
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px dashed rgba(255,255,255,0.12);
-    }
-    .section h3{
-      margin: 0 0 10px;
-      font-size: 13px;
-      color: rgba(255,255,255,0.82);
-      font-weight: 800;
-      letter-spacing: 0.2px;
-    }
-
-    .formGrid{
-      display:grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
-    @media (max-width: 900px){
-      .formGrid{ grid-template-columns: repeat(2, 1fr); }
-    }
-    @media (max-width: 560px){
-      .formGrid{ grid-template-columns: 1fr; }
-    }
-
-    .field{
-      background: rgba(0,0,0,0.16);
-      border: 1px solid rgba(255,255,255,0.10);
-      border-radius: var(--radius2);
-      padding: 10px;
-    }
-    .field label{
-      display:block;
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 6px;
-      font-weight: 650;
-    }
-    input[type="number"], input[type="text"], select{
-      width: 100%;
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 12px;
-      padding: 10px;
-      color: var(--text);
-      outline: none;
-      font-size: 14px;
-    }
-    select{ cursor:pointer; }
-
-    .daysRow{
-      display:grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 8px;
-    }
-    @media (max-width: 980px){
-      .daysRow{ grid-template-columns: repeat(2, 1fr); }
-    }
-    .dayCard{
-      background: rgba(0,0,0,0.14);
-      border: 1px solid rgba(255,255,255,0.10);
-      border-radius: var(--radius2);
-      padding: 10px;
-      min-height: 94px;
-    }
-    .dayCard .dname{
-      display:flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .dayCard .dname b{ font-size: 13px; }
-    .dayCard .dname span{
-      font-family: var(--mono);
-      font-size: 12px;
-      color: rgba(255,255,255,0.55);
-    }
-
-    .chk{
-      display:flex;
-      gap: 10px;
-      align-items: center;
-      margin: 8px 0;
-      color: rgba(255,255,255,0.80);
-      font-size: 13px;
-      user-select: none;
-    }
-    .chk input{ width: 18px; height: 18px; accent-color: var(--accent); }
-
-    .btnRow{
-      display:flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 12px;
-    }
-    button{
-      border-radius: 14px;
-      padding: 12px 14px;
-      border: 1px solid rgba(255,255,255,0.14);
-      background: rgba(255,255,255,0.06);
-      color: rgba(255,255,255,0.86);
-      cursor:pointer;
-      font-weight: 700;
-      min-width: 180px;
-    }
-    button:hover{ background: rgba(255,255,255,0.09); }
-    button.primary{
-      background: rgba(42,169,255,0.18);
-      border-color: rgba(42,169,255,0.34);
-    }
-    button.primary:hover{ background: rgba(42,169,255,0.24); }
-    button.danger{
-      background: rgba(255,90,122,0.14);
-      border-color: rgba(255,90,122,0.34);
-    }
-    button.danger:hover{ background: rgba(255,90,122,0.20); }
-
-    .kpiGrid{
-      display:grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    .kpi{
-      background: rgba(0,0,0,0.16);
-      border: 1px solid rgba(255,255,255,0.10);
-      border-radius: var(--radius2);
-      padding: 12px;
-    }
-    .kpi .klabel{
-      color: rgba(255,255,255,0.62);
-      font-size: 12px;
-      margin-bottom: 8px;
-    }
-    .kpi .kval{
-      font-family: var(--mono);
-      font-size: 22px;
-      font-weight: 900;
-      letter-spacing: 0.3px;
-    }
-    .kpi .khelp{
-      color: rgba(255,255,255,0.52);
-      font-size: 12px;
-      margin-top: 6px;
-    }
-    .green{ color: var(--accent); }
-    .blue{ color: var(--accent2); }
-
-    .tableWrap{ overflow:auto; border-radius: var(--radius2); }
-    table{
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 760px;
-      background: rgba(0,0,0,0.12);
-      border: 1px solid rgba(255,255,255,0.10);
-      border-radius: var(--radius2);
-      overflow: hidden;
-    }
-    th, td{
-      padding: 10px;
-      border-bottom: 1px solid rgba(255,255,255,0.09);
-      text-align: left;
-      font-size: 13px;
-      color: rgba(255,255,255,0.86);
-      vertical-align: middle;
-    }
-    th{
-      color: rgba(255,255,255,0.62);
-      font-weight: 800;
-      background: rgba(255,255,255,0.03);
-      white-space: nowrap;
-    }
-    td.right, th.right{ text-align: right; }
-    td.mono{ font-family: var(--mono); }
-    td input{
-      padding: 9px;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.14);
-      background: rgba(255,255,255,0.06);
-      color: var(--text);
-      width: 100%;
-      outline: none;
-      font-size: 13px;
-    }
-
-    .coh{
-      background: rgba(0,0,0,0.14);
-      border: 1px solid rgba(255,255,255,0.10);
-      border-radius: var(--radius2);
-      padding: 12px;
-    }
-    .cohHead{
-      display:flex;
-      justify-content: space-between;
-      gap: 10px;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-    .status{
-      font-size: 12px;
-      font-weight: 900;
-      padding: 6px 10px;
-      border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.14);
-      background: rgba(255,255,255,0.04);
-    }
-    .status.ok{ color: var(--ok); border-color: rgba(43,214,111,0.35); background: rgba(43,214,111,0.10); }
-    .status.warn{ color: var(--warn); border-color: rgba(255,190,85,0.35); background: rgba(255,190,85,0.10); }
-    .status.bad{ color: var(--bad); border-color: rgba(255,90,122,0.35); background: rgba(255,90,122,0.10); }
-
-    ul{ margin: 0; padding-left: 18px; color: rgba(255,255,255,0.75); }
-    li{ margin: 6px 0; }
-    .liBad{ color: rgba(255,90,122,0.95); font-weight: 800; }
-    .liWarn{ color: rgba(255,190,85,0.95); font-weight: 800; }
-    .liOk{ color: rgba(43,214,111,0.95); font-weight: 800; }
-
-    .footHint{
-      margin-top: 10px;
-      color: rgba(255,255,255,0.50);
-      font-size: 12px;
-    }
-
-    /* Print: simple */
-    @media print{
-      body{ background:#fff; color:#111; }
-      .card{ box-shadow:none; border: 1px solid #ddd; background:#fff; }
-      .grid{ grid-template-columns: 1fr; }
-      button{ display:none !important; }
-      table{ min-width: 0; }
+    body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:20px;line-height:1.5;}
+    .container{max-width:1600px;margin:0 auto;}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:25px;align-items:start;}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:25px;box-shadow:0 10px 15px -3px rgba(0,0,0,0.5);}
+    h1,h2,h3{color:var(--accent);margin-top:0;letter-spacing:-0.025em;}
+    .formGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:15px;margin-bottom:20px;}
+    .field{display:flex;flex-direction:column;gap:6px;position:relative;}
+    label{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;}
+    input,select{background:var(--panel);border:1px solid var(--border);color:white;padding:10px;border-radius:8px;outline:none;transition:0.2s;font-size:14px;}
+    input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(45,212,191,0.2);}
+    .days-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:15px;}
+    .day-box{background:var(--panel);padding:12px;border-radius:10px;text-align:center;border:1px solid var(--border);}
+    .day-box label{display:block;margin-bottom:5px;color:var(--accent);}
+    .svc-card{border-left:4px solid var(--accent);background:#1f2937;padding:20px;border-radius:12px;margin-bottom:20px;position:relative;}
+    .btn-del-svc{position:absolute;top:15px;right:15px;background:var(--neg);color:white;border:none;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:10px;}
+    .table-kit{width:100%;margin-top:15px;border-collapse:collapse;font-size:12px;}
+    .table-kit th{text-align:left;color:var(--muted);padding:10px;border-bottom:1px solid var(--border);}
+    .table-kit td{padding:8px;border-bottom:1px solid rgba(255,255,255,0.05);}
+    .table-kit input{width:90%;}
+    .res-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px dashed var(--border);gap:12px;}
+    .val{font-weight:700;font-family:'Courier New',monospace;font-size:16px;}
+    .val-big{font-size:28px;display:block;margin-top:5px;font-weight:800;}
+    .pos{color:var(--pos);} .neg{color:var(--neg);} .warn{color:var(--warn);}
+    .btn{padding:10px 20px;border-radius:8px;cursor:pointer;font-weight:700;border:none;transition:0.2s;}
+    .btn-add{background:var(--accent);color:#070b14;}
+    .btn-add:hover{background:#22d3ee;}
+    .btn-ghost{background:#374151;color:white;}
+    .btn-ghost:hover{filter:brightness(1.1);}
+    .btn-small{padding:8px 12px;font-size:12px;border-radius:8px;}
+    .chart-container{position:relative;height:250px;width:100%;margin:20px 0;}
+    .table-compras{width:100%;border-collapse:collapse;font-size:12px;margin-top:15px;background:var(--panel);border-radius:10px;overflow:hidden;}
+    .table-compras th{background:#1f2937;padding:12px;color:white;text-align:left;}
+    .table-compras td{padding:10px;border-bottom:1px solid var(--border);}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:999px;background:rgba(3,7,18,.6);font-size:12px;color:var(--muted);}
+    .topbar{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:8px;}
+    .subtle{font-size:12px;color:var(--muted);}
+    .alert{border:1px solid rgba(245,158,11,.35);background:rgba(245,158,11,.08);padding:10px 12px;border-radius:10px;color:#fde68a;font-size:12px;margin:8px 0;}
+    .ok{border:1px solid rgba(16,185,129,.35);background:rgba(16,185,129,.08);padding:10px 12px;border-radius:10px;color:#d1fae5;font-size:12px;margin:8px 0;}
+    .danger{border:1px solid rgba(239,68,68,.35);background:rgba(239,68,68,.08);padding:10px 12px;border-radius:10px;color:#fecaca;font-size:12px;margin:8px 0;}
+    .info{border:1px solid rgba(59,130,246,.35);background:rgba(59,130,246,.08);padding:10px 12px;border-radius:10px;color:#bfdbfe;font-size:12px;margin:8px 0;}
+    .row-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;}
+    
+    /* Nuevos estilos v5.0 */
+    .tooltip-icon{display:inline-block;width:16px;height:16px;border-radius:50%;background:var(--muted);color:var(--bg);text-align:center;line-height:16px;font-size:11px;cursor:help;margin-left:5px;}
+    .tooltip-icon:hover::after{content:attr(data-tip);position:absolute;background:var(--card);border:1px solid var(--border);padding:8px;border-radius:8px;font-size:11px;width:200px;z-index:1000;margin-top:20px;margin-left:-100px;}
+    
+    .scenario-tabs{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;}
+    .scenario-tab{padding:10px 20px;background:var(--panel);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:0.2s;}
+    .scenario-tab.active{background:var(--accent);color:#070b14;border-color:var(--accent);}
+    .scenario-tab:hover{filter:brightness(1.2);}
+    
+    .coach-box{background:linear-gradient(135deg, rgba(45,212,191,0.1) 0%, rgba(59,130,246,0.1) 100%);border:1px solid var(--accent);border-radius:12px;padding:20px;margin:20px 0;}
+    .coach-box h4{color:var(--accent);margin:0 0 15px 0;display:flex;align-items:center;gap:8px;}
+    .coach-box h4::before{content:"💡";font-size:20px;}
+    .coach-list{list-style:none;padding:0;margin:10px 0;}
+    .coach-list li{padding:8px 0;padding-left:20px;position:relative;}
+    .coach-list li::before{content:"→";position:absolute;left:0;color:var(--accent);}
+    
+    .comparison-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:15px;margin-top:20px;}
+    .comparison-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:15px;}
+    .comparison-card h5{margin:0 0 10px 0;color:var(--accent);font-size:14px;}
+    .comparison-value{font-size:20px;font-weight:800;font-family:'Courier New',monospace;}
+    
+    .validation-warnings{margin-top:10px;}
+    .warning-item{display:flex;align-items:center;gap:8px;padding:8px;background:rgba(245,158,11,0.1);border-left:3px solid var(--warn);margin:5px 0;border-radius:4px;font-size:12px;}
+    
+    .modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:9999;align-items:center;justify-content:center;overflow-y:auto;padding:20px;}
+    .modal.show{display:flex;}
+    .modal-content{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:30px;max-width:700px;width:90%;max-height:85vh;overflow-y:auto;margin:auto;}
+    .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;}
+    .modal-close{background:none;border:none;color:var(--text);font-size:24px;cursor:pointer;padding:0;line-height:1;}
+    
+    .svc-actions{position:absolute;top:15px;right:15px;display:flex;gap:8px;}
+    .btn-svc-action{background:var(--panel);color:white;border:1px solid var(--border);padding:5px 10px;border-radius:6px;cursor:pointer;font-size:10px;transition:0.2s;}
+    .btn-svc-action:hover{background:var(--border);}
+    
+    .preset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:15px;margin-top:20px;}
+    .preset-card{background:var(--panel);border:2px solid var(--border);border-radius:12px;padding:15px;cursor:pointer;transition:0.2s;}
+    .preset-card:hover{border-color:var(--accent);transform:translateY(-2px);}
+    .preset-card h4{margin:0 0 8px 0;color:var(--accent);font-size:14px;}
+    .preset-card .preset-details{font-size:11px;color:var(--muted);line-height:1.6;}
+    
+    .product-library{max-height:400px;overflow-y:auto;}
+    .product-item{display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;cursor:pointer;transition:0.2s;}
+    .product-item:hover{background:var(--border);}
+    .product-info{flex:1;}
+    .product-name{font-weight:600;font-size:13px;}
+    .product-specs{font-size:11px;color:var(--muted);margin-top:3px;}
+    .product-price{font-weight:700;color:var(--accent);font-size:14px;}
+    
+    @media (max-width:1100px){.grid{grid-template-columns:1fr;}}
+    @media (max-width:600px){
+      .formGrid{grid-template-columns:1fr;}
+      .comparison-grid{grid-template-columns:1fr;}
+      .preset-grid{grid-template-columns:1fr;}
+      .modal{padding:10px;}
+      .modal-content{padding:20px;}
     }
   </style>
 </head>
-
 <body>
-  <h1>Potencial — Modelo físico-operativo (KIT real + feriados automáticos + facturación + rentabilidad)</h1>
-  <p class="sub">
-    Base:
-    <code>Servicios/año = Puestos × Servicios/puesto/día × DíasEfectivos</code>
-    · <code>Mix = % aplicado a servicios</code>
-    · <code>CostoMix/serv = Σ(PrecioEnvase × usado/envase) ÷ serviciosPorKit</code>
-    · <code>CostoAnualMix = CostoMix/serv × ServiciosConMix</code>
-    · <code>Facturación = (Mix×TicketMix)+(NoMix×TicketNoMix)</code>
-  </p>
-
-  <div class="grid">
-    <!-- LEFT -->
-    <div class="card">
-      <div class="cardTitle">
-        <h2>1) Operación del salón</h2>
-        <span class="chip" id="chipChecks">Checks de coherencia</span>
-      </div>
-
-      <div class="formGrid">
-        <div class="field">
-          <label for="year">Año</label>
-          <input id="year" type="number" min="2000" max="2100" step="1" value="2026">
-        </div>
-        <div class="field">
-          <label for="weeksYear">Semanas operativas / año</label>
-          <input id="weeksYear" type="number" min="0" max="53" step="1" value="48">
-        </div>
-        <div class="field">
-          <label for="holidaysCountry">País feriados</label>
-          <select id="holidaysCountry">
-            <option value="uy" selected>Uruguay (predefinido)</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="puestos">Puestos operativos (sillones/estaciones)</label>
-          <input id="puestos" type="number" min="0" step="1" value="1">
-        </div>
-        <div class="field">
-          <label for="servPorPuesto">Servicios por puesto por día (prom.)</label>
-          <input id="servPorPuesto" type="number" min="0" step="0.1" value="3">
-        </div>
-        <div class="field">
-          <label for="pctMix">% de servicios que usan el mix (0–100)</label>
-          <input id="pctMix" type="number" min="0" max="100" step="1" value="60">
-        </div>
-
-        <div class="field">
-          <label for="tc">Cotización USD (UYU por USD)</label>
-          <input id="tc" type="number" min="0.01" step="0.01" value="38">
-        </div>
-        <div class="field">
-          <label for="ticketMix">Ticket promedio por servicio CON mix (UYU)</label>
-          <input id="ticketMix" type="number" min="0" step="1" value="2500">
-        </div>
-        <div class="field">
-          <label for="ticketNoMix">Ticket promedio por servicio SIN mix (UYU)</label>
-          <input id="ticketNoMix" type="number" min="0" step="1" value="2500">
-        </div>
-      </div>
-
-      <div class="section">
-        <h3>Calendario: días trabajados por semana (completo o medio día)</h3>
-        <div class="daysRow" id="daysRow"></div>
-        <div class="footHint" id="holidaysSummary">Feriados calculados: —</div>
-      </div>
-
-      <div class="section">
-        <div class="cardTitle" style="margin-bottom:8px;">
-          <h2 style="font-size:14px; margin:0;">KIT / MIX en gramos (costo real)</h2>
-          <span class="chip">UYU + USD</span>
-        </div>
-
-        <div class="formGrid" style="grid-template-columns: repeat(3, 1fr);">
-          <div class="field">
-            <label for="serviciosPorKit">Servicios que cubre 1 kit</label>
-            <input id="serviciosPorKit" type="number" min="0.01" step="0.01" value="1">
-          </div>
-          <div class="field">
-            <label for="redondeoCosto">Redondeo costo/serv (UYU)</label>
-            <input id="redondeoCosto" type="number" min="1" step="1" value="1">
-          </div>
-          <div class="field">
-            <label for="mixNombre">Nombre del mix (opcional)</label>
-            <input id="mixNombre" type="text" value="Mix Color">
-          </div>
-        </div>
-
-        <div class="tableWrap">
-          <table>
-            <thead>
-              <tr>
-                <th style="min-width:240px;">Producto</th>
-                <th class="right">Gramos/ml envase</th>
-                <th class="right">Precio envase (UYU)</th>
-                <th class="right">Gramos/ml usados (por kit)</th>
-                <th class="right">Costo por kit (UYU)</th>
-                <th class="right">Acción</th>
-              </tr>
-            </thead>
-            <tbody id="kitBody"></tbody>
-            <tfoot>
-              <tr>
-                <th colspan="4" class="right">Total kit (UYU)</th>
-                <th class="right mono" id="kitTotal">—</th>
-                <th></th>
-              </tr>
-              <tr>
-                <th colspan="4" class="right">Costo kit por servicio (UYU)</th>
-                <th class="right mono" id="kitPorServ">—</th>
-                <th></th>
-              </tr>
-              <tr>
-                <th colspan="4" class="right">Costo kit por servicio (USD)</th>
-                <th class="right mono" id="kitPorServUsd">—</th>
-                <th></th>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-
-        <div class="btnRow">
-          <button class="primary" id="addKitRow">Agregar producto</button>
-          <button id="loadExample">Cargar ejemplo</button>
-          <button class="primary" id="calcNow">Calcular ahora</button>
-          <button class="danger" id="resetAll">Reset</button>
-        </div>
-
-        <div class="footHint">
-          Nota: “Usados (por kit)” puede ser por servicio si <span style="font-family:var(--mono);">Servicios por kit = 1</span>.
-        </div>
-      </div>
-
-      <div class="section">
-        <h3>Rentabilidad (opcional si querés capa “empresa”)</h3>
-        <div class="formGrid">
-          <div class="field">
-            <label for="fte">FTE (equivalentes)</label>
-            <input id="fte" type="number" min="0.1" step="0.1" value="3">
-          </div>
-          <div class="field">
-            <label for="salarioMensual">Salario mensual por FTE (UYU)</label>
-            <input id="salarioMensual" type="number" min="0" step="1" value="0">
-          </div>
-          <div class="field">
-            <label for="factorCargas">Factor cargas/beneficios</label>
-            <input id="factorCargas" type="number" min="1" step="0.01" value="1.00">
-          </div>
-          <div class="field">
-            <label for="inversionFte">Inversión asignada por FTE (UYU)</label>
-            <input id="inversionFte" type="number" min="0" step="1" value="0">
-          </div>
-        </div>
-        <div class="footHint">
-          Esto te sirve para que el “potencial” no sea solo consumo: lo cruzás contra sueldos e inversión para ver si tu estimación tiene sentido.
-        </div>
+<div class="container">
+  <div class="topbar">
+    <div>
+      <h1>Potencial Business Pro <span style="font-weight:300;opacity:.6;">v5.1</span></h1>
+      <div class="subtle">
+        <b>NUEVO v5.1:</b> Duplicar servicios · Presets Wella · Biblioteca 40+ productos · Validaciones mejoradas
       </div>
     </div>
+    <div class="pill" id="modePill">Modo: Coaching Pro + G3</div>
+  </div>
 
-    <!-- RIGHT -->
-    <div class="card">
-      <div class="cardTitle">
-        <h2>2) Resultados</h2>
-        <span class="chip" id="chipCurrency">UYU + USD</span>
-      </div>
-
-      <div class="kpiGrid">
-        <div class="kpi">
-          <div class="klabel">Días/semana equivalentes</div>
-          <div class="kval blue" id="kDiasSemana">—</div>
-          <div class="khelp">Completo = 1 · Medio = 0.5</div>
-        </div>
-        <div class="kpi">
-          <div class="klabel">Días/año (sin feriados aplicables)</div>
-          <div class="kval blue" id="kDiasAnio">—</div>
-          <div class="khelp">Semanas × días/semana − feriados</div>
-        </div>
-
-        <div class="kpi">
-          <div class="klabel">Servicios/año (capacidad)</div>
-          <div class="kval" id="kServiciosAnio">—</div>
-          <div class="khelp">Puestos × serv/puesto/día × días/año</div>
-        </div>
-        <div class="kpi">
-          <div class="klabel">Servicios con mix / sin mix</div>
-          <div class="kval" id="kMixSplit">—</div>
-          <div class="khelp">% mix aplicado al total</div>
-        </div>
-
-        <div class="kpi">
-          <div class="klabel">Costo por servicio (mix) — UYU</div>
-          <div class="kval green" id="kCostoServUyu">—</div>
-          <div class="khelp">Desde KIT real (gramos/ml)</div>
-        </div>
-        <div class="kpi">
-          <div class="klabel">Costo anual del mix — UYU</div>
-          <div class="kval green" id="kCostoAnualUyu">—</div>
-          <div class="khelp">Costo/serv × servicios con mix</div>
-        </div>
-
-        <div class="kpi">
-          <div class="klabel">Costo anual del mix — USD</div>
-          <div class="kval green" id="kCostoAnualUsd">—</div>
-          <div class="khelp">UYU ÷ cotización</div>
-        </div>
-        <div class="kpi">
-          <div class="klabel">Facturación anual total — UYU</div>
-          <div class="kval green" id="kFactUyu">—</div>
-          <div class="khelp">(Mix×TicketMix)+(NoMix×TicketNoMix)</div>
-        </div>
-
-        <div class="kpi">
-          <div class="klabel">Facturación anual total — USD</div>
-          <div class="kval green" id="kFactUsd">—</div>
-          <div class="khelp">UYU ÷ cotización</div>
-        </div>
-        <div class="kpi">
-          <div class="klabel">Retorno por venta de servicio</div>
-          <div class="kval" id="kRetorno">—</div>
-          <div class="khelp">(FactMix − CostoMix) ÷ FactMix</div>
-        </div>
-      </div>
-
-      <div class="section">
-        <h3>Rentabilidad (salón + por FTE)</h3>
-        <div class="kpiGrid">
-          <div class="kpi">
-            <div class="klabel">Facturación mix (UYU)</div>
-            <div class="kval" id="kFactMixUyu">—</div>
-            <div class="khelp">Servicios con mix × TicketMix</div>
-          </div>
-          <div class="kpi">
-            <div class="klabel">Margen mix (UYU)</div>
-            <div class="kval" id="kMargenMixUyu">—</div>
-            <div class="khelp">FactMix − CostoAnualMix</div>
-          </div>
-          <div class="kpi">
-            <div class="klabel">Costo laboral anual por FTE (UYU)</div>
-            <div class="kval" id="kLaborFte">—</div>
-            <div class="khelp">Salario×12×factor</div>
-          </div>
-          <div class="kpi">
-            <div class="klabel">Contribución por FTE (UYU)</div>
-            <div class="kval" id="kContribFte">—</div>
-            <div class="khelp">(Margen mix/FTE) − costo laboral</div>
-          </div>
-          <div class="kpi">
-            <div class="klabel">ROS por FTE</div>
-            <div class="kval" id="kRos">—</div>
-            <div class="khelp">Contribución ÷ (FactMix/FTE)</div>
-          </div>
-          <div class="kpi">
-            <div class="klabel">ROI por FTE</div>
-            <div class="kval" id="kRoi">—</div>
-            <div class="khelp">Contribución ÷ inversión asignada</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="section">
-        <div class="coh">
-          <div class="cohHead">
-            <h3 style="margin:0;">Coherencia</h3>
-            <span class="status" id="status">—</span>
-          </div>
-          <ul id="cohList"></ul>
-        </div>
-        <div class="footHint">
-          Estos checks no “adivinan la realidad”, pero te detectan escenarios que matemáticamente se contradicen o que son altamente sospechosos.
-        </div>
-      </div>
+  <!-- Tabs de Escenarios -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <div class="scenario-tabs" id="scenarioTabs"></div>
+      <button class="btn btn-add btn-small" onclick="addScenario()">+ Nuevo Escenario</button>
     </div>
   </div>
 
-<script>
-  const $ = (id) => document.getElementById(id);
+  <div class="grid">
+    <div class="inputs">
+      <div class="card">
+        <h2>0. Sesión (rápido y usable)</h2>
+        <div class="formGrid">
+          <div class="field">
+            <label>Nombre del salón <span class="tooltip-icon" data-tip="Identifica tu salón para tracking">?</span></label>
+            <input type="text" id="salonName" placeholder="Ej: Studio X">
+          </div>
+          <div class="field">
+            <label>Zona / Ciudad</label>
+            <input type="text" id="salonZone" placeholder="Ej: Punta Carretas">
+          </div>
+          <div class="field">
+            <label>Representante</label>
+            <input type="text" id="repName" placeholder="Ej: Sabrina">
+          </div>
+          <div class="field">
+            <label>Ocupación (%) <span class="tooltip-icon" data-tip="% de capacidad utilizada. >100% indica sobrecarga">?</span></label>
+            <input type="number" id="ocupacion" value="85" min="0" max="150" step="1">
+          </div>
+        </div>
 
-  // ===== Days UI (Trabaja + Medio día) =====
-  const days = [
-    { key:"mon", label:"Lun", name:"Lunes", idx:1 },
-    { key:"tue", label:"Mar", name:"Martes", idx:2 },
-    { key:"wed", label:"Mié", name:"Miércoles", idx:3 },
-    { key:"thu", label:"Jue", name:"Jueves", idx:4 },
-    { key:"fri", label:"Vie", name:"Viernes", idx:5 },
-    { key:"sat", label:"Sáb", name:"Sábado", idx:6 },
-    { key:"sun", label:"Dom", name:"Domingo", idx:0 },
+        <div class="formGrid" style="margin-top:8px;">
+          <div class="field">
+            <label>Normalizar mix a 100%</label>
+            <select id="mixPolicy">
+              <option value="warn" selected>Advertir (no tocar)</option>
+              <option value="normalize">Normalizar automático</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Comisión POS aplicada sobre</label>
+            <select id="posBase">
+              <option value="net" selected>Venta Neta</option>
+              <option value="gross">Venta Bruta (con IVA)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Política feriados</label>
+            <select id="holidayPolicy">
+              <option value="only_dates" selected>Descontar solo feriados listados</option>
+              <option value="tourism_week">Descontar + Semana Turismo (Lun–Sáb)</option>
+              <option value="none">No descontar feriados</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row-actions">
+          <button class="btn btn-ghost btn-small" onclick="openGoalsModal()">🎯 Calculadora Objetivos</button>
+          <button class="btn btn-ghost btn-small" onclick="exportPDF()">📄 Exportar PDF</button>
+          <button class="btn btn-ghost btn-small" onclick="exportCSV()">📊 Exportar CSV</button>
+          <button class="btn btn-ghost btn-small" onclick="copyJSON()">📋 Copiar JSON</button>
+          <button class="btn btn-ghost btn-small" onclick="resetAll()">🔄 Reset</button>
+        </div>
+
+        <div id="mixWarning" style="margin-top:10px;"></div>
+        <div id="validationWarnings" class="validation-warnings"></div>
+      </div>
+
+      <div class="card">
+        <h2>1. Operación & Feriados Uruguay</h2>
+        <div class="formGrid">
+          <div class="field"><label>Año Fiscal</label><input type="number" id="year" value="2026"></div>
+          <div class="field"><label>Semanas/Año</label><input type="number" id="weeks" value="48"></div>
+          <div class="field"><label>Puestos</label><input type="number" id="puestos" value="2"></div>
+          <div class="field">
+            <label>Servicios/Puesto/Día <span class="tooltip-icon" data-tip="Promedio de servicios que puede hacer cada puesto por día">?</span></label>
+            <input type="number" id="servDia" value="3" step="0.1">
+          </div>
+          <div class="field"><label>Cotización USD</label><input type="number" id="tc" value="39.5" step="0.1"></div>
+        </div>
+        <div class="days-grid" id="daysRow"></div>
+        <div id="feriadosAviso" style="font-size:11px;color:var(--muted);margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;flex-wrap:wrap;gap:10px;">
+          <h2>2. Servicios & Estructura de Kits</h2>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-ghost btn-small" onclick="openPresetsModal()">📦 Presets Wella</button>
+            <button class="btn btn-add" onclick="addServicio()">+ Servicio Vacío</button>
+          </div>
+        </div>
+        <div id="serviciosList"></div>
+      </div>
+
+      <div class="card">
+        <h2>3. Gastos, RRHH e Impuestos</h2>
+        <div class="formGrid">
+          <div class="field"><label>Alquiler + Gastos (Mes)</label><input type="number" id="gFijos" value="35000"></div>
+          <div class="field"><label>Sueldo FTE (Mes)</label><input type="number" id="sueldo" value="40000"></div>
+          <div class="field"><label>Cant. FTEs (Estilistas)</label><input type="number" id="ftes" value="2"></div>
+          <div class="field"><label>% Cargas Soc. (BPS)</label><input type="number" id="cargasSoc" value="45"></div>
+          <div class="field"><label>IVA Ventas (%)</label><input type="number" id="iva" value="22"></div>
+          <div class="field"><label>Comisión POS (%)</label><input type="number" id="comision" value="4"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="outputs">
+      <div class="card" style="position:sticky;top:20px;border-top:5px solid var(--accent);" id="resultsCard">
+        <h2>Resultados del Negocio</h2>
+        <div id="resSummary"></div>
+
+        <!-- Coach Inteligente -->
+        <div id="coachRecommendations"></div>
+
+        <div class="chart-container"><canvas id="marginChart"></canvas></div>
+        <div class="chart-container"><canvas id="distributionChart"></canvas></div>
+
+        <hr style="border:0;border-top:1px solid var(--border);margin:25px 0;">
+
+        <h3>G3 — Potencial de Compra por FTE</h3>
+        <div id="resG3"></div>
+
+        <hr style="border:0;border-top:1px solid var(--border);margin:25px 0;">
+
+        <h3>Compras al Proveedor (Sell-In)</h3>
+        <div id="resCompras"></div>
+
+        <hr style="border:0;border-top:1px solid var(--border);margin:25px 0;">
+
+        <h3>Equilibrio de Operación</h3>
+        <div id="resBE"></div>
+
+        <!-- Comparación de Escenarios -->
+        <div id="scenarioComparison"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Presets -->
+<div id="presetsModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 style="margin:0;">📦 Presets de Servicios Wella</h3>
+      <button class="modal-close" onclick="closePresetsModal()">×</button>
+    </div>
+    <p class="subtle">Seleccioná un preset para agregar un servicio pre-configurado con productos Wella reales</p>
+    <div class="preset-grid" id="presetsList"></div>
+  </div>
+</div>
+
+<!-- Modal Biblioteca de Productos -->
+<div id="productsModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 style="margin:0;">🛍️ Biblioteca de Productos Wella</h3>
+      <button class="modal-close" onclick="closeProductsModal()">×</button>
+    </div>
+    <p class="subtle">Click en un producto para agregarlo al servicio actual</p>
+    <input type="text" id="productSearch" placeholder="Buscar producto..." 
+           style="width:100%;margin:15px 0;" oninput="filterProducts()">
+    <div class="product-library" id="productsList"></div>
+  </div>
+</div>
+
+<!-- Modal Calculadora de Objetivos -->
+<div id="goalsModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 style="margin:0;">🎯 Calculadora de Objetivos</h3>
+      <button class="modal-close" onclick="closeGoalsModal()">×</button>
+    </div>
+    <div>
+      <p class="subtle">Calcula qué necesitas cambiar para alcanzar tus objetivos</p>
+      
+      <div class="formGrid" style="margin-top:20px;">
+        <div class="field">
+          <label>Objetivo Anual (UYU)</label>
+          <input type="number" id="goalAmount" value="500000" step="10000">
+        </div>
+        <div class="field">
+          <label>Variable a ajustar</label>
+          <select id="goalVariable">
+            <option value="ocupacion">Ocupación (%)</option>
+            <option value="ticket">Ticket Promedio</option>
+            <option value="servDia">Servicios/Día</option>
+            <option value="puestos">Número de Puestos</option>
+          </select>
+        </div>
+      </div>
+      
+      <button class="btn btn-add" style="margin-top:20px;width:100%;" onclick="calculateGoal()">Calcular</button>
+      
+      <div id="goalResults" style="margin-top:20px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================
+   v5.0 — Mejoras Implementadas
+   - Comparación de escenarios
+   - Validaciones de margen
+   - Calculadora de objetivos inversa
+   - Recomendaciones inteligentes (coach)
+   - Export a PDF
+   - Tooltips informativos
+   - UX mejorada
+   ========================= */
+
+const LS_KEY = "pbp_v51_state";
+const LS_SCENARIOS_KEY = "pbp_v51_scenarios";
+
+const uid = () => {
+  if (crypto && crypto.randomUUID) return crypto.randomUUID();
+  return String(Date.now()) + "_" + String(Math.random()).slice(2);
+};
+
+const fmtUYU0 = (n) => (Number(n)||0).toLocaleString('es-UY', {maximumFractionDigits:0});
+const fmtPct = (n) => (Number(n)||0).toFixed(1) + '%';
+const clamp = (n, a, b) => Math.min(Math.max(n, a), b);
+
+let mChart, dChart;
+
+let currentServiceIdForProducts = null;
+
+// Biblioteca de productos Wella (Precios 01/12/2025)
+const PRODUCT_LIBRARY = [
+  {cat:"Coloración",n:"Illumina Color 60g",p:60,pr:182,uso:30},{cat:"Coloración",n:"Color Perfect 60g",p:60,pr:475,uso:30},
+  {cat:"Coloración",n:"Koleston Perfect 60g",p:60,pr:182,uso:30},{cat:"Coloración",n:"Color Touch 60g",p:60,pr:475,uso:30},
+  {cat:"Decolorante",n:"Blondor Multi Blonde 1kg",p:1000,pr:1102,uso:120},{cat:"Decolorante",n:"Blondor Multi Blonde Intense 3kg",p:3000,pr:1102,uso:200},
+  {cat:"Decolorante",n:"Blondor Freelights 500g",p:500,pr:3767,uso:100},{cat:"Oxidante",n:"Blondor Multi Power 1L",p:1000,pr:2767,uso:200},
+  {cat:"Oxidante",n:"Welloxon Perfect 20vol 1L",p:1000,pr:1100,uso:60},{cat:"Oxidante",n:"Welloxon Perfect 30vol 1L",p:1000,pr:1100,uso:100},
+  {cat:"Oxidante",n:"Welloxon Perfect 6% 1L",p:1000,pr:874,uso:60},{cat:"Oxidante",n:"Welloxon Perfect 9% 1L",p:1000,pr:874,uso:100},
+  {cat:"Tonalizante",n:"Color Fresh 75ml",p:75,pr:561,uso:40},{cat:"Tonalizante",n:"Color Fresh Create 60ml",p:60,pr:445,uso:30},
+  {cat:"Tratamiento",n:"Fusio Dose Intensive 6x10ml",p:60,pr:1213,uso:10},{cat:"Tratamiento",n:"Fusio Dose Concentrate 150ml",p:150,pr:1675,uso:15},
+  {cat:"Tratamiento",n:"Wellaplex N°1 500ml",p:500,pr:5612,uso:20},{cat:"Tratamiento",n:"Wellaplex N°2 500ml",p:500,pr:4018,uso:30},
+  {cat:"Permanente",n:"Creatine+ Wave N°1",p:100,pr:1264,uso:50},{cat:"Permanente",n:"Creatine+ Straight N°1",p:100,pr:1547,uso:60},
+  {cat:"Styling",n:"EIMI Dry Me 65ml",p:65,pr:712,uso:5},{cat:"Styling",n:"EIMI Sugar Lift 150ml",p:150,pr:1430,uso:10},
+  {cat:"Styling",n:"EIMI Thermal Image 150ml",p:150,pr:1217,uso:10},{cat:"Champú",n:"Invigo Color Brilliance Shampoo 250ml",p:250,pr:886,uso:20},
+  {cat:"Champú",n:"Invigo Nutri-Enrich Shampoo 250ml",p:250,pr:886,uso:20},{cat:"Champú",n:"Invigo Blonde Recharge Shampoo 250ml",p:250,pr:886,uso:20},
+  {cat:"Champú",n:"Elements Renewing Shampoo 1000ml",p:1000,pr:2748,uso:25},{cat:"Acondicionador",n:"Invigo Color Brilliance Conditioner 200ml",p:200,pr:862,uso:20},
+  {cat:"Acondicionador",n:"Invigo Nutri-Enrich Conditioner 200ml",p:200,pr:862,uso:20},{cat:"Acondicionador",n:"Elements Renewing Conditioner 1000ml",p:1000,pr:3052,uso:25},
+  {cat:"Máscara",n:"Invigo Color Brilliance Mask 150ml",p:150,pr:1430,uso:30},{cat:"Máscara",n:"Invigo Nutri-Enrich Mask 150ml",p:150,pr:1430,uso:30},
+  {cat:"Máscara",n:"Fusion Intense Repair Mask 150ml",p:150,pr:1702,uso:30},{cat:"Máscara",n:"Oil Reflections Mask 150ml",p:150,pr:1702,uso:30}
+];
+
+const SERVICE_PRESETS = [
+  {nombre:"Color Global Wella",peso:40,ticket:2800,descripcion:"Coloración completa con Koleston Perfect",
+   insumos:[{n:"Koleston Perfect 60g",p:60,pr:182,u:30},{n:"Welloxon Perfect 20vol 1L",p:1000,pr:1100,u:60},{n:"Invigo Color Brilliance Shampoo 250ml",p:250,pr:886,u:20},{n:"Invigo Color Brilliance Conditioner 200ml",p:200,pr:862,u:20}]},
+  {nombre:"Balayage Premium",peso:25,ticket:4800,descripcion:"Decoloración técnica + tonalización",
+   insumos:[{n:"Blondor Freelights 500g",p:500,pr:3767,u:120},{n:"Welloxon Perfect 30vol 1L",p:1000,pr:1100,u:200},{n:"Color Fresh 75ml",p:75,pr:561,u:40},{n:"Wellaplex N°1 500ml",p:500,pr:5612,u:20},{n:"Wellaplex N°2 500ml",p:500,pr:4018,u:30}]},
+  {nombre:"Iluminación con Illumina",peso:20,ticket:3500,descripcion:"Color de alta definición con menos daño",
+   insumos:[{n:"Illumina Color 60g",p:60,pr:182,u:45},{n:"Welloxon Perfect 20vol 1L",p:1000,pr:1100,u:90},{n:"Fusion Intense Repair Mask 150ml",p:150,pr:1702,u:30}]},
+  {nombre:"Mechas Tradicionales",peso:15,ticket:3200,descripcion:"Decoloración en mechones + tono",
+   insumos:[{n:"Blondor Multi Blonde 1kg",p:1000,pr:1102,u:100},{n:"Blondor Multi Power 1L",p:1000,pr:2767,u:150},{n:"Color Touch 60g",p:60,pr:475,u:30},{n:"Invigo Blonde Recharge Shampoo 250ml",p:250,pr:886,u:20}]},
+  {nombre:"Baño de Color",peso:20,ticket:1800,descripcion:"Tonalización semi-permanente",
+   insumos:[{n:"Color Touch 60g",p:60,pr:475,u:40},{n:"Welloxon Perfect 6% 1L",p:1000,pr:874,u:80},{n:"Invigo Color Brilliance Mask 150ml",p:150,pr:1430,u:30}]},
+  {nombre:"Alisado con Keratina",peso:10,ticket:5500,descripcion:"Alisado permanente con tratamiento",
+   insumos:[{n:"Creatine+ Straight N°1",p:100,pr:1547,u:60},{n:"Elements Renewing Shampoo 1000ml",p:1000,pr:2748,u:25},{n:"Oil Reflections Mask 150ml",p:150,pr:1702,u:30},{n:"EIMI Thermal Image 150ml",p:150,pr:1217,u:10}]},
+  {nombre:"Tratamiento Intensivo",peso:15,ticket:2200,descripcion:"Reparación profunda + hidratación",
+   insumos:[{n:"Fusio Dose Intensive 6x10ml",p:60,pr:1213,u:10},{n:"Fusion Intense Repair Mask 150ml",p:150,pr:1702,u:30},{n:"Invigo Nutri-Enrich Shampoo 250ml",p:250,pr:886,u:20},{n:"Invigo Nutri-Enrich Conditioner 200ml",p:200,pr:862,u:20}]},
+  {nombre:"Color + Tratamiento",peso:25,ticket:3200,descripcion:"Coloración con protección Wellaplex",
+   insumos:[{n:"Koleston Perfect 60g",p:60,pr:182,u:30},{n:"Welloxon Perfect 20vol 1L",p:1000,pr:1100,u:60},{n:"Wellaplex N°1 500ml",p:500,pr:5612,u:15},{n:"Wellaplex N°2 500ml",p:500,pr:4018,u:25},{n:"Invigo Color Brilliance Mask 150ml",p:150,pr:1430,u:30}]}
+];
+
+// Estado multi-escenario
+let scenarios = loadScenarios() || [{
+  id: uid(),
+  name: "Actual",
+  data: getDefaultState()
+}];
+
+let currentScenarioId = scenarios[0].id;
+
+function getDefaultState() {
+  return {
+    salonName: "",
+    salonZone: "",
+    repName: "",
+    ocupacion: 85,
+    mixPolicy: "warn",
+    posBase: "net",
+    holidayPolicy: "only_dates",
+    configDias: [0,1,1,1,1,1,1],
+    servicios: [{
+      id: uid(), nombre: "Color Global", peso: 70, ticket: 2800,
+      insumos: [
+        { n: "Tinte 60g", p: 60, pr: 580, u: 30 },
+        { n: "Oxidante 20vol 1L", p: 1000, pr: 1100, u: 60 }
+      ]
+    }, {
+      id: uid(), nombre: "Balayage Premium", peso: 30, ticket: 4800,
+      insumos: [
+        { n: "Polvo Deco 500g", p: 500, pr: 1800, u: 120 },
+        { n: "Oxidante 30vol 1L", p: 1000, pr: 1100, u: 200 }
+      ]
+    }],
+    inputs: {
+      year: 2026, weeks: 48, puestos: 2, servDia: 3, tc: 39.5,
+      gFijos: 35000, sueldo: 40000, ftes: 2, cargasSoc: 45, iva: 22, comision: 4
+    }
+  };
+}
+
+const diasNombres = ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
+
+function getCurrentState() {
+  const scenario = scenarios.find(s => s.id === currentScenarioId);
+  return scenario ? scenario.data : scenarios[0].data;
+}
+
+function setCurrentState(data) {
+  const scenario = scenarios.find(s => s.id === currentScenarioId);
+  if (scenario) scenario.data = data;
+  saveScenarios();
+}
+
+let state = getCurrentState();
+
+/* =========================
+   Persistencia
+   ========================= */
+function saveScenarios() {
+  try { 
+    localStorage.setItem(LS_SCENARIOS_KEY, JSON.stringify(scenarios)); 
+  } catch(e){}
+}
+
+function loadScenarios() {
+  try {
+    const raw = localStorage.getItem(LS_SCENARIOS_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch(e){ return null; }
+}
+
+function resetAll() {
+  localStorage.removeItem(LS_SCENARIOS_KEY);
+  location.reload();
+}
+
+/* =========================
+   Gestión de Escenarios
+   ========================= */
+function renderScenarioTabs() {
+  const container = document.getElementById('scenarioTabs');
+  container.innerHTML = scenarios.map(s => `
+    <div class="scenario-tab ${s.id === currentScenarioId ? 'active' : ''}" 
+         onclick="switchScenario('${s.id}')"
+         ondblclick="renameScenario('${s.id}')">
+      ${escapeHtml(s.name)}
+      ${scenarios.length > 1 ? `<span onclick="event.stopPropagation();deleteScenario('${s.id}')" style="margin-left:8px;cursor:pointer;">×</span>` : ''}
+    </div>
+  `).join('');
+}
+
+function switchScenario(id) {
+  currentScenarioId = id;
+  state = getCurrentState();
+  renderAll();
+  scheduleCalc();
+}
+
+function addScenario() {
+  const name = prompt("Nombre del nuevo escenario:", `Escenario ${scenarios.length + 1}`);
+  if (!name) return;
+  
+  const newScenario = {
+    id: uid(),
+    name: name,
+    data: JSON.parse(JSON.stringify(getCurrentState())) // Deep clone
+  };
+  
+  scenarios.push(newScenario);
+  currentScenarioId = newScenario.id;
+  state = newScenario.data;
+  
+  saveScenarios();
+  renderAll();
+  scheduleCalc();
+}
+
+function deleteScenario(id) {
+  if (scenarios.length <= 1) {
+    alert("Debe haber al menos un escenario");
+    return;
+  }
+  
+  if (!confirm("¿Eliminar este escenario?")) return;
+  
+  scenarios = scenarios.filter(s => s.id !== id);
+  if (currentScenarioId === id) {
+    currentScenarioId = scenarios[0].id;
+    state = getCurrentState();
+  }
+  
+  saveScenarios();
+  renderAll();
+  scheduleCalc();
+}
+
+function renameScenario(id) {
+  const scenario = scenarios.find(s => s.id === id);
+  if (!scenario) return;
+  
+  const newName = prompt("Nuevo nombre:", scenario.name);
+  if (newName && newName.trim()) {
+    scenario.name = newName.trim();
+    saveScenarios();
+    renderScenarioTabs();
+  }
+}
+
+/* =========================
+   UI Bind
+   ========================= */
+function hydrateInputs() {
+  document.getElementById('salonName').value = state.salonName || "";
+  document.getElementById('salonZone').value = state.salonZone || "";
+  document.getElementById('repName').value = state.repName || "";
+  document.getElementById('ocupacion').value = state.ocupacion ?? 85;
+  document.getElementById('mixPolicy').value = state.mixPolicy || "warn";
+  document.getElementById('posBase').value = state.posBase || "net";
+  document.getElementById('holidayPolicy').value = state.holidayPolicy || "only_dates";
+
+  const I = state.inputs || {};
+  for (const k of Object.keys(I)) {
+    const el = document.getElementById(k);
+    if (el) el.value = I[k];
+  }
+}
+
+function attachListeners() {
+  const bind = (id, fn) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.removeEventListener('input', fn);
+    el.removeEventListener('change', fn);
+    el.addEventListener('input', fn);
+    el.addEventListener('change', fn);
+  };
+
+  bind("salonName", () => { state.salonName = document.getElementById('salonName').value; setCurrentState(state); scheduleCalc(); });
+  bind("salonZone", () => { state.salonZone = document.getElementById('salonZone').value; setCurrentState(state); scheduleCalc(); });
+  bind("repName", () => { state.repName = document.getElementById('repName').value; setCurrentState(state); scheduleCalc(); });
+
+  bind("ocupacion", () => {
+    state.ocupacion = clamp(parseFloat(document.getElementById('ocupacion').value)||0, 0, 150);
+    setCurrentState(state); scheduleCalc();
+  });
+
+  bind("mixPolicy", () => { state.mixPolicy = document.getElementById('mixPolicy').value; setCurrentState(state); scheduleCalc(); });
+  bind("posBase", () => { state.posBase = document.getElementById('posBase').value; setCurrentState(state); scheduleCalc(); });
+  bind("holidayPolicy", () => { state.holidayPolicy = document.getElementById('holidayPolicy').value; setCurrentState(state); scheduleCalc(); });
+
+  const keys = ["year","weeks","puestos","servDia","tc","gFijos","sueldo","ftes","cargasSoc","iva","comision"];
+  keys.forEach(k => bind(k, () => {
+    const el = document.getElementById(k);
+    state.inputs[k] = (el.type === "number") ? (parseFloat(el.value) || 0) : el.value;
+    setCurrentState(state);
+    scheduleCalc();
+  }));
+}
+
+/* =========================
+   Render Servicios + Días
+   ========================= */
+function renderDays() {
+  const dRow = document.getElementById('daysRow');
+  dRow.innerHTML = diasNombres.map((name, i) => `
+    <div class="day-box">
+      <label>${name}</label>
+      <select data-day="${i}">
+        <option value="1" ${state.configDias[i]==1?'selected':''}>Full</option>
+        <option value="0.5" ${state.configDias[i]==0.5?'selected':''}>1/2</option>
+        <option value="0" ${state.configDias[i]==0?'selected':''}>OFF</option>
+      </select>
+    </div>
+  `).join('');
+
+  dRow.querySelectorAll('select[data-day]').forEach(sel => {
+    sel.addEventListener('change', (e) => {
+      const idx = parseInt(e.target.getAttribute('data-day'));
+      state.configDias[idx] = parseFloat(e.target.value);
+      setCurrentState(state);
+      scheduleCalc();
+    });
+  });
+}
+
+function renderServicios() {
+  const sList = document.getElementById('serviciosList');
+  sList.innerHTML = '';
+  
+  if(state.servicios.length===0){
+    sList.innerHTML='<div class="info">No hay servicios. Agregá desde presets o creá uno vacío.</div>';
+    return;
+  }
+
+  state.servicios.forEach((s) => {
+    const costoKit = (s.insumos||[]).reduce((a, b) => a + (b.p > 0 ? b.pr * (b.u / b.p) : 0), 0);
+    const div = document.createElement('div');
+    div.className = 'svc-card';
+
+    div.innerHTML = `
+      <div class="svc-actions">
+        <button class="btn-svc-action" onclick="duplicateServicio('${s.id}')" title="Duplicar servicio">📋 Duplicar</button>
+        <button class="btn-svc-action btn-del-svc" onclick="removeServicio('${s.id}')">Eliminar</button>
+      </div>
+      <div class="formGrid" style="margin-top:30px;">
+        <div class="field"><label>Nombre</label>
+          <input type="text" value="${escapeAttr(s.nombre)}" oninput="updateS('${s.id}','nombre',this.value)">
+        </div>
+        <div class="field"><label>% Mix</label>
+          <input type="number" value="${Number(s.peso)||0}" oninput="updateS('${s.id}','peso',this.value)" max="100">
+        </div>
+        <div class="field"><label>Ticket Bruto</label>
+          <input type="number" value="${Number(s.ticket)||0}" oninput="updateS('${s.id}','ticket',this.value)">
+        </div>
+        <div class="field"><label>Costo Insumos</label>
+          <span class="val" style="color:var(--accent);">UYU $ ${fmtUYU0(costoKit)}</span>
+        </div>
+      </div>
+
+      <table class="table-kit">
+        <thead><tr><th>Insumo</th><th>Pack (g/ml)</th><th>$ Precio</th><th>Uso (g/ml)</th><th></th></tr></thead>
+        <tbody>
+          ${(s.insumos||[]).map((ins, idx) => `
+            <tr>
+              <td><input type="text" value="${escapeAttr(ins.n)}" oninput="updateI('${s.id}',${idx},'n',this.value)"></td>
+              <td><input type="number" value="${Number(ins.p)||0}" oninput="updateI('${s.id}',${idx},'p',this.value)"></td>
+              <td><input type="number" value="${Number(ins.pr)||0}" oninput="updateI('${s.id}',${idx},'pr',this.value)"></td>
+              <td><input type="number" value="${Number(ins.u)||0}" oninput="updateI('${s.id}',${idx},'u',this.value)"></td>
+              <td style="text-align:right"><button class="btn-svc-action btn-del-svc" style="position:static;" onclick="removeI('${s.id}',${idx})">✕</button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+
+      <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;">
+        <button class="btn btn-add" style="font-size:10px;background:#374151;color:white;" onclick="addI('${s.id}')">+ Insumo Manual</button>
+        <button class="btn btn-add" style="font-size:10px;background:var(--accent);color:#070b14;" onclick="openProductsModal('${s.id}')">🛍️ Elegir de Biblioteca</button>
+      </div>
+    `;
+    sList.appendChild(div);
+  });
+}
+
+function escapeAttr(s) {
+  return String(s ?? "").replaceAll("&","&amp;")
+    .replaceAll("\"","&quot;").replaceAll("<","&lt;")
+    .replaceAll(">","&gt;");
+}
+
+function escapeHtml(s) {
+  return String(s ?? "").replaceAll("&","&amp;")
+    .replaceAll("<","&lt;").replaceAll(">","&gt;");
+}
+
+/* =========================
+   CRUD Servicios
+   ========================= */
+function addServicio() {
+  state.servicios.push({ id: uid(), nombre: "Nuevo Servicio", peso: 0, ticket: 0, insumos: [] });
+  setCurrentState(state); renderServicios(); scheduleCalc();
+}
+function duplicateServicio(id) {
+  const original = state.servicios.find(x => x.id === id);
+  if (!original) return;
+  const duplicate = {
+    id: uid(),
+    nombre: original.nombre + " (copia)",
+    peso: original.peso,
+    ticket: original.ticket,
+    insumos: JSON.parse(JSON.stringify(original.insumos))
+  };
+  state.servicios.push(duplicate);
+  setCurrentState(state);
+  renderServicios();
+  scheduleCalc();
+  flashPill(`✓ Duplicado: ${original.nombre}`);
+}
+
+function removeServicio(id) {
+  if (!confirm("¿Eliminar este servicio?")) return;
+  state.servicios = state.servicios.filter(x => x.id !== id);
+  setCurrentState(state); renderServicios(); scheduleCalc();
+}
+function updateS(id, f, v) {
+  const s = state.servicios.find(x => x.id === id);
+  if (!s) return;
+  s[f] = (f === 'nombre') ? v : (parseFloat(v) || 0);
+  setCurrentState(state); scheduleCalc();
+}
+function addI(id) {
+  const s = state.servicios.find(x => x.id === id);
+  if (!s) return;
+  s.insumos.push({ n: "Item", p: 1, pr: 0, u: 0 });
+  setCurrentState(state); renderServicios(); scheduleCalc();
+}
+function removeI(sId, iIdx) {
+  const s = state.servicios.find(x => x.id === sId);
+  if (!s) return;
+  s.insumos.splice(iIdx, 1);
+  setCurrentState(state); renderServicios(); scheduleCalc();
+}
+function updateI(sId, iIdx, f, v) {
+  const s = state.servicios.find(x => x.id === sId);
+  if (!s || !s.insumos[iIdx]) return;
+  s.insumos[iIdx][f] = (f === 'n') ? v : (parseFloat(v) || 0);
+  setCurrentState(state); scheduleCalc();
+}
+
+/* =========================
+   Feriados UY
+   ========================= */
+function easterDate(year) {
+  const a=year%19, b=Math.floor(year/100), c=year%100, d=Math.floor(b/4), e=b%4;
+  const g=Math.floor((8*b+13)/25), h=(19*a+b-d-g+15)%30, i=Math.floor(c/4), k=c%4;
+  const l=(32+2*e+2*i-h-k)%7, m=Math.floor((a+11*h+19*l)/433);
+  const mon=Math.floor((h+l-7*m+90)/25), day=(h+l-7*m+33*mon+19)%32;
+  return new Date(year, mon-1, day);
+}
+function addDays(date, n) {
+  const r = new Date(date);
+  r.setDate(r.getDate() + n);
+  return r;
+}
+function getHolidaysUY(year, policy) {
+  const easter = easterDate(year);
+
+  const fixed = [
+    {n:"Año Nuevo", d:new Date(year,0,1)},
+    {n:"Reyes", d:new Date(year,0,6)},
+    {n:"Desembarco 33", d:new Date(year,3,19)},
+    {n:"Día de los Trabajadores", d:new Date(year,4,1)},
+    {n:"Batalla Las Piedras", d:new Date(year,4,18)},
+    {n:"Natalicio Artigas", d:new Date(year,5,19)},
+    {n:"Juramento Constitución", d:new Date(year,6,18)},
+    {n:"Independencia", d:new Date(year,7,25)},
+    {n:"Día de la Raza", d:new Date(year,9,12)},
+    {n:"Día de los Difuntos", d:new Date(year,10,2)},
+    {n:"Navidad", d:new Date(year,11,25)}
   ];
 
-  function fmt(n, dec=0){
-    if (!isFinite(n)) return "—";
-    return n.toLocaleString("es-UY", { minimumFractionDigits: dec, maximumFractionDigits: dec });
-  }
-  function pad2(n){ return String(n).padStart(2,"0"); }
-  function isoDate(d){ return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; }
-  function addDays(date, delta){
-    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-    d.setDate(d.getDate() + delta);
-    return d;
+  const mobile = [
+    {n:"Lunes Carnaval", d:addDays(easter,-48)},
+    {n:"Martes Carnaval", d:addDays(easter,-47)},
+    {n:"Jueves (Turismo)", d:addDays(easter,-3)},
+    {n:"Viernes (Turismo)", d:addDays(easter,-2)}
+  ];
+
+  let list = [...fixed, ...mobile];
+
+  if (policy === "tourism_week") {
+    const mon = addDays(easter, -6);
+    for (let i=0;i<6;i++) list.push({n:`Semana Turismo (día ${i+1})`, d:addDays(mon,i)});
   }
 
-  function buildDays(){
-    const root = $("daysRow");
-    root.innerHTML = "";
-    for (const d of days){
-      const el = document.createElement("div");
-      el.className = "dayCard";
-      el.innerHTML = `
-        <div class="dname">
-          <b>${d.label}</b>
-          <span id="unit_${d.key}">0</span>
-        </div>
-        <label class="chk"><input type="checkbox" id="work_${d.key}"> Trabaja</label>
-        <label class="chk"><input type="checkbox" id="half_${d.key}"> Medio día</label>
-      `;
-      root.appendChild(el);
+  return list;
+}
 
-      $(`work_${d.key}`).addEventListener("change", () => {
-        // si no trabaja, medio día se apaga
-        if (!$(`work_${d.key}`).checked) $(`half_${d.key}`).checked = false;
-        updateDayUnit(d.key);
-        calc();
+/* =========================
+   Validaciones
+   ========================= */
+function validateServices(servs, iva) {
+  const warnings = [];
+  
+  servs.forEach(s => {
+    const costoK = (s.insumos||[]).reduce((a,b)=>a + (b.p>0 ? (b.pr*(b.u/b.p)) : 0), 0);
+    const tBruto = Number(s.ticket)||0;
+    const tNeto = (1+iva)>0 ? tBruto/(1+iva) : tBruto;
+    const margen = tNeto - costoK;
+    const pctMargen = tNeto > 0 ? (margen / tNeto * 100) : 0;
+    
+    if (margen < 0) {
+      warnings.push({
+        type: 'critical',
+        msg: `<b>${s.nombre}</b>: Margen negativo ($ ${fmtUYU0(margen)}). El costo supera el precio.`
       });
-      $(`half_${d.key}`).addEventListener("change", () => {
-        // si marca medio día, forzar trabaja
-        if ($(`half_${d.key}`).checked) $(`work_${d.key}`).checked = true;
-        updateDayUnit(d.key);
-        calc();
+    } else if (pctMargen < 30) {
+      warnings.push({
+        type: 'warning',
+        msg: `<b>${s.nombre}</b>: Margen bajo (${pctMargen.toFixed(1)}%). Considera aumentar precio o reducir costos.`
       });
     }
-  }
-
-  function updateDayUnit(key){
-    const works = $(`work_${key}`).checked;
-    const half = $(`half_${key}`).checked;
-    const unit = works ? (half ? 0.5 : 1) : 0;
-    $(`unit_${key}`).textContent = unit.toFixed(1).replace(".0","");
-  }
-
-  function getWeeklyUnits(){
-    let sum = 0;
-    for (const d of days){
-      const works = $(`work_${d.key}`).checked;
-      const half = $(`half_${d.key}`).checked;
-      sum += works ? (half ? 0.5 : 1) : 0;
-    }
-    return sum;
-  }
-
-  function getDayUnitMap(){
-    // map weekday index 0..6 to unit
-    const m = {0:0,1:0,2:0,3:0,4:0,5:0,6:0};
-    for (const d of days){
-      const works = $(`work_${d.key}`).checked;
-      const half = $(`half_${d.key}`).checked;
-      m[d.idx] = works ? (half ? 0.5 : 1) : 0;
-    }
-    return m;
-  }
-
-  // ===== Holidays (UY) =====
-  // Easter Sunday (Meeus/Jones/Butcher)
-  function easterSunday(year){
-    const a = year % 19;
-    const b = Math.floor(year / 100);
-    const c = year % 100;
-    const d = Math.floor(b / 4);
-    const e = b % 4;
-    const f = Math.floor((b + 8) / 25);
-    const g = Math.floor((b - f + 1) / 3);
-    const h = (19*a + b - d - g + 15) % 30;
-    const i = Math.floor(c / 4);
-    const k = c % 4;
-    const l = (32 + 2*e + 2*i - h - k) % 7;
-    const m = Math.floor((a + 11*h + 22*l) / 451);
-    const month = Math.floor((h + l - 7*m + 114) / 31);
-    const day = ((h + l - 7*m + 114) % 31) + 1;
-    return new Date(year, month-1, day);
-  }
-
-  function getUYHolidays(year, turismoMode="thu_fri", includeCarnaval=true){
-    const fixed = [
-      { name: "Año Nuevo", date: new Date(year, 0, 1) },
-      { name: "Día de los Trabajadores", date: new Date(year, 4, 1) },
-      { name: "Natalicio de Artigas", date: new Date(year, 5, 19) },
-      { name: "Jura de la Constitución", date: new Date(year, 6, 18) },
-      { name: "Declaratoria de la Independencia", date: new Date(year, 7, 25) },
-      { name: "Día de los Difuntos", date: new Date(year, 10, 2) },
-      { name: "Navidad", date: new Date(year, 11, 25) },
-    ];
-
-    const easter = easterSunday(year);
-
-    const carnaval = [
-      { name: "Carnaval (Lunes)", date: addDays(easter, -48) },
-      { name: "Carnaval (Martes)", date: addDays(easter, -47) },
-    ];
-
-    const turismoWeek = [];
-    for (let k=-6;k<=0;k++) turismoWeek.push(addDays(easter, k));
-    const turismoWeekNamed = turismoWeek.map((d, idx) => {
-      const names = ["Turismo (Lunes)","Turismo (Martes)","Turismo (Miércoles)","Turismo (Jueves)","Turismo (Viernes)","Turismo (Sábado)","Turismo (Domingo)"];
-      return { name: names[idx], date: d };
-    });
-    const turismoThuFri = [
-      { name: "Turismo (Jueves)", date: turismoWeek[3] },
-      { name: "Turismo (Viernes)", date: turismoWeek[4] },
-    ];
-
-    let list = [...fixed];
-    if (includeCarnaval) list = list.concat(carnaval);
-    if (turismoMode === "week") list = list.concat(turismoWeekNamed);
-    if (turismoMode === "thu_fri") list = list.concat(turismoThuFri);
-    list.sort((a,b)=>a.date - b.date);
-    return list;
-  }
-
-  // ===== KIT =====
-  let kitRows = [];
-
-  function renderKit(){
-    const tbody = $("kitBody");
-    tbody.innerHTML = "";
-
-    kitRows.forEach((r, i) => {
-      const pack = Number(r.pack)||0;
-      const price = Number(r.price)||0;
-      const used = Number(r.used)||0;
-      const cost = pack>0 ? (price*(used/pack)) : 0;
-
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td><input type="text" data-i="${i}" data-f="name" value="${(r.name||"").replaceAll('"','&quot;')}"></td>
-        <td class="right"><input type="number" min="0" step="0.1" data-i="${i}" data-f="pack" value="${pack || ""}"></td>
-        <td class="right"><input type="number" min="0" step="0.01" data-i="${i}" data-f="price" value="${price || ""}"></td>
-        <td class="right"><input type="number" min="0" step="0.1" data-i="${i}" data-f="used" value="${used || ""}"></td>
-        <td class="right mono">${fmt(cost,2)}</td>
-        <td class="right"><button class="danger" data-del="${i}" style="min-width:120px;">Borrar</button></td>
-      `;
-      tbody.appendChild(tr);
-    });
-
-    tbody.querySelectorAll("input").forEach(inp=>{
-      inp.addEventListener("input", (e)=>{
-        const i = Number(e.target.dataset.i);
-        const f = e.target.dataset.f;
-        if (!kitRows[i]) return;
-        kitRows[i][f] = (f==="name") ? e.target.value : Number(e.target.value);
-        calc();
+    
+    if (Number(s.peso) > 100) {
+      warnings.push({
+        type: 'warning',
+        msg: `<b>${s.nombre}</b>: % Mix mayor a 100% (${s.peso}%).`
       });
-    });
+    }
+  });
+  
+  return warnings;
+}
 
-    tbody.querySelectorAll("button[data-del]").forEach(btn=>{
-      btn.addEventListener("click", ()=>{
-        const i = Number(btn.dataset.del);
-        kitRows.splice(i,1);
-        renderKit();
-        calc();
-      });
-    });
+function renderValidationWarnings(warnings) {
+  const container = document.getElementById('validationWarnings');
+  if (warnings.length === 0) {
+    container.innerHTML = '';
+    return;
   }
+  
+  container.innerHTML = warnings.map(w => `
+    <div class="warning-item">
+      <span style="font-size:16px;">${w.type === 'critical' ? '⚠️' : '💡'}</span>
+      <span>${w.msg}</span>
+    </div>
+  `).join('');
+}
 
-  function kitTotals(){
-    const serviciosPorKit = Number($("serviciosPorKit").value) || 1;
-    const redondeo = Math.max(1, Number($("redondeoCosto").value) || 1);
-    const tc = Number($("tc").value) || NaN;
-
-    const totalKit = kitRows.reduce((acc, r)=>{
-      const pack = Number(r.pack)||0;
-      const price = Number(r.price)||0;
-      const used = Number(r.used)||0;
-      if (pack<=0) return acc;
-      return acc + price*(used/pack);
-    }, 0);
-
-    const cpsRaw = totalKit / (serviciosPorKit>0 ? serviciosPorKit : 1);
-    const cps = Math.round(cpsRaw/redondeo)*redondeo;
-    const cpsUsd = (tc>0) ? (cps/tc) : NaN;
-
-    return { totalKit, cps, cpsUsd };
+/* =========================
+   Coach Inteligente
+   ========================= */
+function generateRecommendations(calcs) {
+  const recommendations = [];
+  
+  // Recomendación 1: Ocupación
+  if (calcs.ocupPct < 80) {
+    recommendations.push(`Aumentá tu ocupación al 85% para generar ${fmtUYU0((85/calcs.ocupPct - 1) * calcs.factNeta)} más en ventas.`);
+  } else if (calcs.ocupPct > 95) {
+    recommendations.push(`Estás cerca del 100% de ocupación. Considerá agregar un puesto o extender horarios.`);
   }
+  
+  // Recomendación 2: Margen
+  const margenPct = calcs.factNeta > 0 ? (calcs.resAnual / calcs.factNeta * 100) : 0;
+  if (margenPct < 10 && margenPct > 0) {
+    recommendations.push(`Tu margen neto es ${margenPct.toFixed(1)}%. Revisá los costos de insumos o aumentá precios.`);
+  }
+  
+  // Recomendación 3: Break-even
+  if (calcs.resAnual < 0) {
+    const servExtra = Math.ceil(calcs.extraServMesPorFTE);
+    recommendations.push(`Para llegar a break-even, necesitás ${servExtra} servicios más por mes por estilista (aprox ${calcs.extraServDiaPorFTE.toFixed(1)}/día).`);
+  } else if (calcs.resAnual > 0 && calcs.resAnual < calcs.labAnual * 0.2) {
+    recommendations.push(`Estás en positivo pero con poco margen. Optimizá para aumentar rentabilidad.`);
+  }
+  
+  // Recomendación 4: Servicios de alto margen
+  if (calcs.servicioConMayorMargen) {
+    recommendations.push(`<b>${calcs.servicioConMayorMargen.nombre}</b> tiene el mejor margen. Promocionalo más.`);
+  }
+  
+  // Recomendación 5: Mix balanceado
+  const maxPeso = Math.max(...calcs.servsForCalc.map(s => Number(s.peso)||0));
+  if (maxPeso > 70) {
+    recommendations.push(`Un servicio domina el mix (${maxPeso.toFixed(0)}%). Diversificar puede reducir riesgos.`);
+  }
+  
+  return recommendations;
+}
 
-  // ===== Read values =====
-  function read(){
+function renderCoachBox(recommendations) {
+  const container = document.getElementById('coachRecommendations');
+  
+  if (recommendations.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
+  
+  container.innerHTML = `
+    <div class="coach-box">
+      <h4>Recomendaciones Inteligentes</h4>
+      <ul class="coach-list">
+        ${recommendations.map(r => `<li>${r}</li>`).join('')}
+      </ul>
+    </div>
+  `;
+}
+
+/* =========================
+   Comparación de Escenarios
+   ========================= */
+function renderScenarioComparison() {
+  if (scenarios.length <= 1) {
+    document.getElementById('scenarioComparison').innerHTML = '';
+    return;
+  }
+  
+  const results = scenarios.map(s => {
+    const calc = calculateScenario(s.data);
     return {
-      year: Number($("year").value),
-      weeksYear: Number($("weeksYear").value),
-      puestos: Number($("puestos").value),
-      servPorPuesto: Number($("servPorPuesto").value),
-      pctMix: Number($("pctMix").value)/100,
-      tc: Number($("tc").value),
-      ticketMix: Number($("ticketMix").value),
-      ticketNoMix: Number($("ticketNoMix").value),
-      turismoMode: "thu_fri",          // fijo por estética/orden; si querés lo agrego como selector
-      includeCarnaval: true,           // fijo por estética/orden; si querés lo agrego como selector
-      fte: Number($("fte").value),
-      salarioMensual: Number($("salarioMensual").value),
-      factorCargas: Number($("factorCargas").value),
-      inversionFte: Number($("inversionFte").value),
+      name: s.name,
+      ventaNeta: calc.factNeta,
+      resultado: calc.resAnual,
+      compraFTE: calc.compraFTE_UYU,
+      ocupPct: calc.ocupPct
     };
+  });
+  
+  const html = `
+    <hr style="border:0;border-top:1px solid var(--border);margin:25px 0;">
+    <h3>Comparación de Escenarios</h3>
+    <div class="comparison-grid">
+      ${results.map(r => `
+        <div class="comparison-card">
+          <h5>${escapeHtml(r.name)}</h5>
+          <div style="font-size:11px;color:var(--muted);margin:5px 0;">Venta Neta</div>
+          <div class="comparison-value">$${fmtUYU0(r.ventaNeta)}</div>
+          <div style="font-size:11px;color:var(--muted);margin:10px 0 5px 0;">Resultado</div>
+          <div class="comparison-value ${r.resultado >= 0 ? 'pos' : 'neg'}">$${fmtUYU0(r.resultado)}</div>
+          <div style="font-size:11px;color:var(--muted);margin:10px 0 5px 0;">Compra/FTE</div>
+          <div class="comparison-value" style="font-size:16px;">$${fmtUYU0(r.compraFTE)}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  
+  document.getElementById('scenarioComparison').innerHTML = html;
+}
+
+/* =========================
+   Cálculo (motor mejorado)
+   ========================= */
+let raf = null;
+function scheduleCalc() {
+  if (raf) cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(() => calculate());
+}
+
+function normalizeWeightsIfNeeded(servs) {
+  const sum = servs.reduce((a,s)=>a+(Number(s.peso)||0),0);
+  if (sum <= 0) return { sum, servs, normalized:false };
+  if (Math.abs(sum - 100) < 0.001) return { sum, servs, normalized:false };
+
+  if (state.mixPolicy === "normalize") {
+    const factor = 100 / sum;
+    const next = servs.map(s => ({...s, peso: (Number(s.peso)||0)*factor}));
+    return { sum, servs: next, normalized:true };
+  }
+  return { sum, servs, normalized:false };
+}
+
+function calculateScenario(stateData) {
+  const yr = parseInt(stateData.inputs.year) || 2026;
+  const wks = parseFloat(stateData.inputs.weeks) || 0;
+  const psts = parseFloat(stateData.inputs.puestos) || 0;
+  const sDia = parseFloat(stateData.inputs.servDia) || 0;
+  const tc = parseFloat(stateData.inputs.tc) || 1;
+
+  const iva = (parseFloat(stateData.inputs.iva) || 0) / 100;
+  const com = (parseFloat(stateData.inputs.comision) || 0) / 100;
+
+  const gF = parseFloat(stateData.inputs.gFijos) || 0;
+  const su = parseFloat(stateData.inputs.sueldo) || 0;
+  const fts = Math.max(1, parseFloat(stateData.inputs.ftes) || 1);
+  const car = (parseFloat(stateData.inputs.cargasSoc) || 0) / 100;
+
+  const ocup = clamp((parseFloat(stateData.ocupacion)||0)/100, 0, 1.5);
+
+  const holPolicy = stateData.holidayPolicy || "only_dates";
+  const holidays = (holPolicy === "none") ? [] : getHolidaysUY(yr, holPolicy);
+
+  let offDays = 0;
+  holidays.forEach(h => {
+    const weight = stateData.configDias[h.d.getDay()] || 0;
+    if (weight > 0) offDays += weight;
+  });
+
+  const diasBase = (stateData.configDias.reduce((a,b)=>a+b,0) * wks);
+  const diasAnio = Math.max(0, diasBase - offDays);
+
+  const capServAnio = diasAnio * psts * sDia;
+  const servAnio = capServAnio * ocup;
+
+  const { sum:sumPeso, servs:servsForCalc } = normalizeWeightsIfNeeded(stateData.servicios);
+
+  let factBruta = 0, factNeta = 0, costoInsumosTotal = 0;
+  let basePos = 0;
+  let serviciosConMargen = [];
+
+  servsForCalc.forEach(s => {
+    const peso = Number(s.peso)||0;
+    const cant = (capServAnio>0) ? (servAnio * (peso / 100)) : 0;
+
+    const costoK = (s.insumos||[]).reduce((a,b)=>a + (b.p>0 ? (b.pr*(b.u/b.p)) : 0), 0);
+    const tBruto = Number(s.ticket)||0;
+    const tNeto = (1+iva)>0 ? tBruto/(1+iva) : tBruto;
+
+    factBruta += cant * tBruto;
+    factNeta  += cant * tNeto;
+    costoInsumosTotal += cant * costoK;
+
+    const posUnit = (stateData.posBase==="gross") ? (tBruto*com) : (tNeto*com);
+    const margenUnit = tNeto - costoK - posUnit;
+    
+    serviciosConMargen.push({
+      nombre: s.nombre,
+      margen: margenUnit,
+      contribucion: cant * margenUnit
+    });
+
+    basePos += (stateData.posBase==="gross") ? (cant*tBruto) : (cant*tNeto);
+  });
+
+  const comPos = basePos * com;
+  const labAnual = (su * fts * 12) * (1 + car);
+  const fijoAnual = gF * 12;
+  const resAnual = factNeta - costoInsumosTotal - comPos - labAnual - fijoAnual;
+
+  const compraTotalUYU = costoInsumosTotal;
+  const compraFTE_UYU = compraTotalUYU / fts;
+  const compraFTE_USD = compraFTE_UYU / tc;
+
+  const mUnit = (servAnio > 0) ? (factNeta - costoInsumosTotal - comPos) / servAnio : 0;
+  const beMesTotal = (mUnit > 0) ? (gF + (su * fts * (1+car))) / mUnit : 0;
+
+  const servMesActualTotal = servAnio / 12;
+  const servMesActualPorFTE = servMesActualTotal / fts;
+  const beMesPorFTE = (mUnit > 0) ? (beMesTotal / fts) : 0;
+
+  const diasMes = diasAnio / 12;
+  const extraServMesPorFTE = (mUnit > 0) ? Math.max(0, beMesPorFTE - servMesActualPorFTE) : 0;
+  const extraServDiaPorFTE = (diasMes > 0) ? (extraServMesPorFTE / diasMes) : 0;
+
+  const servicioConMayorMargen = serviciosConMargen.length > 0 
+    ? serviciosConMargen.reduce((a,b) => a.margen > b.margen ? a : b)
+    : null;
+
+  return {
+    ocupPct: ocup * 100,
+    capServAnio, servAnio, diasAnio,
+    factBruta, factNeta, costoInsumosTotal, comPos, labAnual, fijoAnual, resAnual,
+    compraTotalUYU, compraFTE_UYU, compraFTE_USD,
+    servsForCalc, serviciosConMargen, servicioConMayorMargen,
+    mUnit, beMesTotal, servMesActualTotal, servMesActualPorFTE, beMesPorFTE,
+    extraServMesPorFTE, extraServDiaPorFTE,
+    tc, iva, fts
+  };
+}
+
+function calculate() {
+  const yr = parseInt(state.inputs.year) || 2026;
+  const holPolicy = state.holidayPolicy || "only_dates";
+  const holidays = (holPolicy === "none") ? [] : getHolidaysUY(yr, holPolicy);
+
+  let feriadosAplicados = [];
+  holidays.forEach(h => {
+    const weight = state.configDias[h.d.getDay()] || 0;
+    if (weight > 0) feriadosAplicados.push(h.n);
+  });
+
+  const calcs = calculateScenario(state);
+
+  document.getElementById('feriadosAviso').innerText =
+    `Feriados que descuentan: ${feriadosAplicados.join(', ') || 'Ninguno'} · Días/año (netos): ${calcs.diasAnio.toFixed(1)}`;
+
+  // Mix warning
+  const { sum:sumPeso } = normalizeWeightsIfNeeded(state.servicios);
+  const mw = document.getElementById('mixWarning');
+  if (state.servicios.length === 0) {
+    mw.innerHTML = `<div class="danger">No hay servicios cargados. Agregá al menos 1 servicio para calcular.</div>`;
+  } else if (sumPeso <= 0) {
+    mw.innerHTML = `<div class="danger">El mix suma 0%. Asigná % Mix a los servicios.</div>`;
+  } else if (Math.abs(sumPeso-100) > 0.01) {
+    mw.innerHTML = `<div class="alert">
+      El mix suma <b>${sumPeso.toFixed(1)}%</b>.
+      ${state.mixPolicy==="normalize"
+        ? `Se está <b>normalizando</b> automáticamente a 100% para el cálculo.`
+        : `No se normaliza (se calcula tal cual).`}
+    </div>`;
+  } else {
+    mw.innerHTML = `<div class="ok">Mix OK (100%).</div>`;
   }
 
-  // ===== Coherence =====
-  function setStatus(type, text){
-    const el = $("status");
-    el.textContent = text;
-    el.className = "status " + type;
-  }
+  // Validaciones
+  const warnings = validateServices(state.servicios, calcs.iva);
+  renderValidationWarnings(warnings);
 
-  function calc(){
-    const v = read();
+  // Summary
+  const color = calcs.resAnual >= 0 ? 'pos' : 'neg';
 
-    // Day units
-    const weeklyUnits = getWeeklyUnits();
-    const dayMap = getDayUnitMap();
+  document.getElementById('resSummary').innerHTML = `
+    <div class="res-row"><span>Capacidad anual (teórica):</span><span class="val">${fmtUYU0(calcs.capServAnio)} serv</span></div>
+    <div class="res-row"><span>Capacidad usada (ocupación ${Math.round(calcs.ocupPct)}%):</span><span class="val">${fmtUYU0(calcs.servAnio)} serv</span></div>
+    <div class="res-row"><span>Venta neta anual:</span><span class="val">UYU $${fmtUYU0(calcs.factNeta)}</span></div>
+    <div class="res-row"><span>Venta bruta anual:</span><span class="val">UYU $${fmtUYU0(calcs.factBruta)}</span></div>
+    <div class="res-row"><span>Insumos (costo total):</span><span class="val neg">UYU $${fmtUYU0(calcs.costoInsumosTotal)}</span></div>
+    <div class="res-row"><span>POS (${state.posBase==="gross" ? "sobre bruto" : "sobre neto"}):</span><span class="val neg">UYU $${fmtUYU0(calcs.comPos)}</span></div>
+    <div class="res-row"><span>Fijos + Personal (anual):</span><span class="val neg">UYU $${fmtUYU0(calcs.fijoAnual + calcs.labAnual)}</span></div>
+    <div class="res-row" style="margin-top:15px;border:none;color:var(--accent);"><b>EXCEDENTE NETO ANUAL:</b></div>
+    <span class="val-big ${color}">UYU $${fmtUYU0(calcs.resAnual)}</span>
+    <span class="val-big ${color}" style="font-size:18px;opacity:.8;">USD $${fmtUYU0(calcs.resAnual/calcs.tc)}</span>
+  `;
 
-    // Holidays
-    const holidays = getUYHolidays(v.year, v.turismoMode, v.includeCarnaval);
-    let feriadosDescontados = 0;
-    let feriadosAplicados = 0;
+  // Coach
+  const recommendations = generateRecommendations(calcs);
+  renderCoachBox(recommendations);
 
-    for (const h of holidays){
-      const unit = Number(dayMap[h.date.getDay()] || 0);
-      if (unit > 0){
-        feriadosDescontados += unit;
-        feriadosAplicados += 1;
+  // G3
+  let g3Badge = "ok";
+  let g3Msg = "Potencial calculado";
+  if (calcs.servAnio <= 0 || calcs.compraTotalUYU <= 0) { g3Badge="danger"; g3Msg="Faltan datos o ocupación muy baja"; }
+  else if (calcs.resAnual < 0) { g3Badge="alert"; g3Msg="Compra potencial existe, pero el negocio no cierra (pérdida)"; }
+
+  const badgeHtml = (g3Badge==="ok")
+    ? `<div class="ok">${g3Msg}</div>`
+    : (g3Badge==="alert")
+      ? `<div class="alert">${g3Msg}</div>`
+      : `<div class="danger">${g3Msg}</div>`;
+
+  document.getElementById('resG3').innerHTML = `
+    ${badgeHtml}
+    <div class="res-row"><span><b>Compra anual estimada</b> (G3):</span><span class="val">UYU $${fmtUYU0(calcs.compraTotalUYU)}</span></div>
+    <div class="res-row"><span><b>Compra anual por FTE</b> (G3):</span><span class="val">UYU $${fmtUYU0(calcs.compraFTE_UYU)}</span></div>
+    <div class="res-row"><span>Compra anual por FTE (USD):</span><span class="val">USD $${fmtUYU0(calcs.compraFTE_USD)}</span></div>
+    <div class="res-row"><span>Compra mensual por FTE:</span><span class="val">UYU $${fmtUYU0(calcs.compraFTE_UYU/12)} (USD $${fmtUYU0(calcs.compraFTE_USD/12)})</span></div>
+  `;
+
+  // Sell-in
+  let invGlobal = {};
+  calcs.servsForCalc.forEach(s => {
+    const peso = Number(s.peso)||0;
+    const cant = (calcs.capServAnio>0) ? (calcs.servAnio * (peso / 100)) : 0;
+    (s.insumos||[]).forEach(i => {
+      const name = i.n || "Item";
+      if (!invGlobal[name]) invGlobal[name] = { u: 0, c: 0, pack: i.p || 0 };
+      const totalUso = cant * (Number(i.u)||0);
+      const unidades = (Number(i.p)||0) > 0 ? (totalUso / Number(i.p)) : 0;
+      invGlobal[name].u += unidades;
+      invGlobal[name].c += unidades * (Number(i.pr)||0);
+    });
+  });
+
+  const rowsInv = Object.keys(invGlobal)
+    .sort((a,b)=>invGlobal[b].c - invGlobal[a].c)
+    .map(k => `
+      <tr>
+        <td>${escapeHtml(k)}</td>
+        <td>${Math.ceil(invGlobal[k].u)} und</td>
+        <td>UYU $${fmtUYU0(invGlobal[k].c)}</td>
+      </tr>
+    `).join('');
+
+  document.getElementById('resCompras').innerHTML = `
+    <div class="res-row"><span>Compra anual por Estilista (FTE):</span><span class="val">UYU $${fmtUYU0(calcs.compraFTE_UYU)}</span></div>
+    <div class="res-row"><span>Compra anual por Estilista (USD):</span><span class="val">USD $${fmtUYU0(calcs.compraFTE_USD)}</span></div>
+    <table class="table-compras">
+      <thead><tr><th>Producto Proveedor</th><th>Unidades Anuales</th><th>Inversión Total</th></tr></thead>
+      <tbody>${rowsInv || `<tr><td colspan="3" style="padding:12px;color:var(--muted);">Sin insumos cargados</td></tr>`}</tbody>
+    </table>
+  `;
+
+  // Break-even
+  document.getElementById('resBE').innerHTML = `
+    <div class="res-row"><span>Punto de equilibrio (salón):</span><span class="val ${calcs.mUnit>0?'pos':'neg'}">${calcs.mUnit>0 ? Math.ceil(calcs.beMesTotal) : '—'} serv/mes</span></div>
+    <div class="res-row"><span>Actual (salón):</span><span class="val">${fmtUYU0(calcs.servMesActualTotal)} serv/mes</span></div>
+
+    <div class="res-row"><span>Punto de equilibrio (por FTE):</span><span class="val ${calcs.mUnit>0?'pos':'neg'}">${calcs.mUnit>0 ? Math.ceil(calcs.beMesPorFTE) : '—'} serv/mes/FTE</span></div>
+    <div class="res-row"><span>Actual (por FTE):</span><span class="val">${fmtUYU0(calcs.servMesActualPorFTE)} serv/mes/FTE</span></div>
+
+    <div class="res-row"><span><b>Faltan</b> (por FTE) para BE:</span>
+      <span class="val ${calcs.extraServMesPorFTE>0 ? 'warn' : 'pos'}">
+        ${calcs.mUnit>0 ? `${calcs.extraServMesPorFTE.toFixed(1)} serv/mes/FTE` : '—'}
+      </span>
+    </div>
+    <div class="res-row" style="border-bottom:none;"><span>Eso es aprox (por día/FTE):</span>
+      <span class="val ${calcs.extraServDiaPorFTE>0 ? 'warn' : 'pos'}">
+        ${calcs.mUnit>0 ? `${calcs.extraServDiaPorFTE.toFixed(2)} serv/día/FTE` : '—'}
+      </span>
+    </div>
+
+    ${calcs.servsForCalc.map(s => `
+      <div class="res-row" style="font-size:11px;border:none;">
+        <span>${escapeHtml(s.nombre)} (${(Number(s.peso)||0).toFixed(1)}%):</span>
+        <span>${calcs.mUnit>0 ? Math.ceil(calcs.beMesTotal * (Number(s.peso)||0) / 100) : '—'} serv</span>
+      </div>
+    `).join('')}
+  `;
+
+  // Charts
+  const labelsS = calcs.serviciosConMargen.map(s => s.nombre);
+  const dataContrib = calcs.serviciosConMargen.map(s => s.margen);
+  
+  updateCharts(labelsS, dataContrib, calcs.costoInsumosTotal, calcs.comPos, calcs.fijoAnual, calcs.labAnual, calcs.resAnual);
+
+  // Comparación de escenarios
+  renderScenarioComparison();
+
+  document.getElementById('modePill').innerText =
+    `Coaching Pro + G3 · Compra/FTE: $${fmtUYU0(calcs.compraFTE_UYU)}`;
+}
+
+function updateCharts(labels, contrib, ins, com, fij, lab, res) {
+  const ctx1 = document.getElementById('marginChart').getContext('2d');
+  if (mChart) mChart.destroy();
+  mChart = new Chart(ctx1, {
+    type: 'bar',
+    data: { labels, datasets: [{ 
+      label: 'Margen por servicio (UYU)', 
+      data: contrib, 
+      backgroundColor: contrib.map(v => v >= 0 ? '#2dd4bf' : '#ef4444')
+    }]},
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false }},
+      scales:{
+        y:{ grid:{ color:'#374151' }, ticks:{ color:'#9ca3af' } },
+        x:{ ticks:{ color:'#9ca3af' } }
       }
     }
+  });
 
-    const diasTeoricos = weeklyUnits * v.weeksYear;
-    const diasEfectivos = Math.max(0, diasTeoricos - feriadosDescontados);
+  const ctx2 = document.getElementById('distributionChart').getContext('2d');
+  if (dChart) dChart.destroy();
 
-    $("kDiasSemana").textContent = fmt(weeklyUnits, 1);
-    $("kDiasAnio").textContent = fmt(diasEfectivos, 0);
+  const labelsD = ['Insumos','POS','Local','Personal'];
+  const dataD = [ins, com, fij, lab];
 
-    $("holidaysSummary").textContent =
-      `Feriados calculados: ${holidays.length} fechas | descuentan: ${feriadosAplicados} feriados | unidades descontadas: ${fmt(feriadosDescontados,1)}`;
+  if (res >= 0) { labelsD.push('Beneficio'); dataD.push(res); }
+  else { labelsD.push('Pérdida'); dataD.push(Math.abs(res)); }
 
-    // KIT
-    const kit = kitTotals();
-    $("kitTotal").textContent = fmt(kit.totalKit, 2);
-    $("kitPorServ").textContent = fmt(kit.cps, 0);
-    $("kitPorServUsd").textContent = isFinite(kit.cpsUsd) ? fmt(kit.cpsUsd, 2) : "—";
-
-    // Servicios
-    const serviciosAnio = v.puestos * v.servPorPuesto * diasEfectivos;
-    const servMix = serviciosAnio * v.pctMix;
-    const servNoMix = serviciosAnio - servMix;
-
-    $("kServiciosAnio").textContent = fmt(serviciosAnio, 0);
-    $("kMixSplit").textContent = `${fmt(servMix,0)} / ${fmt(servNoMix,0)}`;
-
-    // Costo mix anual
-    const costoServ = kit.cps;
-    const costoAnualMixUyu = costoServ * servMix;
-    const costoAnualMixUsd = (v.tc>0) ? (costoAnualMixUyu / v.tc) : NaN;
-
-    $("kCostoServUyu").textContent = `$ ${fmt(costoServ,0)}`;
-    $("kCostoAnualUyu").textContent = fmt(costoAnualMixUyu,0);
-    $("kCostoAnualUsd").textContent = isFinite(costoAnualMixUsd) ? fmt(costoAnualMixUsd,0) : "—";
-
-    // Facturación
-    const factMixUyu = servMix * v.ticketMix;
-    const factNoMixUyu = servNoMix * v.ticketNoMix;
-    const factTotalUyu = factMixUyu + factNoMixUyu;
-
-    const factTotalUsd = (v.tc>0) ? (factTotalUyu / v.tc) : NaN;
-
-    $("kFactUyu").textContent = fmt(factTotalUyu,0);
-    $("kFactUsd").textContent = isFinite(factTotalUsd) ? fmt(factTotalUsd,0) : "—";
-
-    $("kFactMixUyu").textContent = fmt(factMixUyu,0);
-
-    // Margen mix y retorno por venta
-    const margenMixUyu = factMixUyu - costoAnualMixUyu;
-    $("kMargenMixUyu").textContent = fmt(margenMixUyu,0);
-
-    const retornoVenta = (factMixUyu>0) ? (margenMixUyu / factMixUyu) : NaN;
-    $("kRetorno").textContent = isFinite(retornoVenta) ? fmt(retornoVenta*100,1) + "%" : "—";
-
-    // Rentabilidad por FTE
-    const costoLaboralAnual = v.salarioMensual * 12 * (isFinite(v.factorCargas) ? v.factorCargas : 1);
-    $("kLaborFte").textContent = `$ ${fmt(costoLaboralAnual,0)}`;
-
-    const margenFte = (v.fte>0) ? (margenMixUyu / v.fte) : NaN;
-    const contribFte = (isFinite(margenFte) ? (margenFte - costoLaboralAnual) : NaN);
-    $("kContribFte").textContent = `$ ${fmt(contribFte,0)}`;
-
-    const factMixFte = (v.fte>0) ? (factMixUyu / v.fte) : NaN;
-    const ros = (factMixFte>0) ? (contribFte / factMixFte) : NaN;
-    $("kRos").textContent = isFinite(ros) ? fmt(ros*100,1) + "%" : "—";
-
-    const roi = (v.inversionFte>0) ? (contribFte / v.inversionFte) : NaN;
-    $("kRoi").textContent = isFinite(roi) ? fmt(roi*100,1) + "%" : "—";
-
-    // ===== Coherence checks =====
-    const bad = [];
-    const warn = [];
-    const ok = [];
-
-    if (!(v.weeksYear >= 0 && v.weeksYear <= 53)) bad.push(`Semanas operativas (${v.weeksYear}) fuera de 0–53.`);
-    if (weeklyUnits <= 0) bad.push(`No hay días trabajados (días/semana equivalentes = ${fmt(weeklyUnits,1)}).`);
-    if (diasEfectivos > 366) bad.push(`Días/año (${fmt(diasEfectivos,0)}) > 366: imposible. Revisá semanas/días.`);
-    if (v.puestos < 0) bad.push(`Puestos operativos no puede ser negativo.`);
-    if (v.servPorPuesto < 0) bad.push(`Servicios/puesto/día no puede ser negativo.`);
-    if (!(v.pctMix >= 0 && v.pctMix <= 1)) bad.push(`% mix fuera de 0–100.`);
-    if (!(v.tc > 0)) bad.push(`Cotización USD debe ser > 0.`);
-    if (!(v.ticketMix > 0)) warn.push(`Ticket CON mix = 0. ¿Seguro?`);
-    if (!(v.ticketNoMix > 0)) warn.push(`Ticket SIN mix = 0. ¿Seguro?`);
-
-    if (!kitRows.length) bad.push(`KIT vacío: agregá productos o cargá ejemplo.`);
-    kitRows.forEach((r,i)=>{
-      const pack = Number(r.pack)||0;
-      const price = Number(r.price)||0;
-      const used = Number(r.used)||0;
-      if (pack <= 0) bad.push(`KIT fila ${i+1}: envase (g/ml) debe ser > 0.`);
-      if (price < 0) bad.push(`KIT fila ${i+1}: precio envase negativo.`);
-      if (used < 0) bad.push(`KIT fila ${i+1}: usado negativo.`);
-      if (pack > 0 && used > pack) warn.push(`KIT fila ${i+1}: usado (${used}) > envase (${pack}). Revisá unidad/definición.`);
-    });
-
-    const ratioCosto = (v.ticketMix > 0) ? (costoServ / v.ticketMix) : NaN;
-    if (isFinite(ratioCosto)){
-      if (ratioCosto > 0.60) warn.push(`Costo mix/servicio = ${fmt(ratioCosto*100,1)}% del ticket mix: muy alto.`);
-      if (ratioCosto < 0.05) warn.push(`Costo mix/servicio = ${fmt(ratioCosto*100,1)}% del ticket mix: muy bajo (quizá falta algo del mix).`);
+  dChart = new Chart(ctx2, {
+    type:'doughnut',
+    data:{ labels:labelsD, datasets:[{
+      data:dataD,
+      backgroundColor:['#f87171','#fb923c','#fbbf24','#818cf8', res>=0 ? '#34d399' : '#ef4444'],
+      borderWidth:0
+    }]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'right', labels:{ color:'#f3f4f6', font:{ size:10 } } } }
     }
+  });
+}
 
-    if (margenMixUyu < 0) bad.push(`Margen mix anual NEGATIVO (facturación mix < costo mix).`);
-    if (isFinite(retornoVenta) && retornoVenta < 0) bad.push(`Retorno por venta negativo.`);
+/* =========================
+   Calculadora de Objetivos
+   ========================= */
+function openGoalsModal() {
+  document.getElementById('goalsModal').classList.add('show');
+}
 
-    if (v.salarioMensual > 0 && isFinite(contribFte) && contribFte < 0){
-      warn.push(`Contribución/FTE negativa con ese salario. (No “cierra” sólo con el margen del mix.)`);
-    }
+function closeGoalsModal() {
+  document.getElementById('goalsModal').classList.remove('show');
+}
 
-    if (!bad.length && !warn.length){
-      ok.push("Datos consistentes dentro de rangos razonables.");
-      setStatus("ok", "OK");
-    } else if (!bad.length && warn.length){
-      setStatus("warn", `Advertencias: ${warn.length}`);
-    } else {
-      setStatus("bad", `Incoherencias: ${bad.length} · Adv: ${warn.length}`);
-    }
-
-    const ul = $("cohList");
-    ul.innerHTML = "";
-    const addLi = (txt, cls)=>{
-      const li = document.createElement("li");
-      li.className = cls;
-      li.textContent = txt;
-      ul.appendChild(li);
-    };
-    bad.forEach(t=>addLi(t, "liBad"));
-    warn.forEach(t=>addLi(t, "liWarn"));
-    ok.forEach(t=>addLi(t, "liOk"));
+function calculateGoal() {
+  const goalAmount = parseFloat(document.getElementById('goalAmount').value) || 0;
+  const variable = document.getElementById('goalVariable').value;
+  
+  const resultsDiv = document.getElementById('goalResults');
+  
+  if (goalAmount <= 0) {
+    resultsDiv.innerHTML = `<div class="danger">Ingresá un objetivo mayor a 0</div>`;
+    return;
   }
-
-  function bind(){
-    const ids = [
-      "year","weeksYear","puestos","servPorPuesto","pctMix","tc","ticketMix","ticketNoMix",
-      "serviciosPorKit","redondeoCosto","mixNombre",
-      "fte","salarioMensual","factorCargas","inversionFte"
-    ];
-    ids.forEach(id=>{
-      $(id).addEventListener("input", calc);
-      $(id).addEventListener("change", calc);
-    });
-
-    $("addKitRow").addEventListener("click", ()=>{
-      kitRows.push({ name:"", pack:0, price:0, used:0 });
-      renderKit();
-      calc();
-    });
-
-    $("loadExample").addEventListener("click", ()=>{
-      kitRows = [
-        { name:"Color (tubo)", pack:60, price:586, used:30 },
-        { name:"Oxidante (1L)", pack:1000, price:1103, used:60 },
-        { name:"Decolorante (400g)", pack:400, price:2878, used:20 },
-      ];
-      renderKit();
-      calc();
-    });
-
-    $("calcNow").addEventListener("click", calc);
-
-    $("resetAll").addEventListener("click", ()=>{
-      // reset inputs (mantengo año/semana por defecto de tu screenshot)
-      $("year").value = 2026;
-      $("weeksYear").value = 48;
-      $("puestos").value = 1;
-      $("servPorPuesto").value = 3;
-      $("pctMix").value = 60;
-      $("tc").value = 38;
-      $("ticketMix").value = 2500;
-      $("ticketNoMix").value = 2500;
-
-      $("serviciosPorKit").value = 1;
-      $("redondeoCosto").value = 1;
-      $("mixNombre").value = "Mix Color";
-
-      $("fte").value = 3;
-      $("salarioMensual").value = 0;
-      $("factorCargas").value = 1.00;
-      $("inversionFte").value = 0;
-
-      // calendario: Mar–Sáb trabaja, Dom no, Lun no (como tu ejemplo)
-      const preset = { mon:0, tue:1, wed:1, thu:1, fri:1, sat:1, sun:0 };
-      for (const d of days){
-        const unit = preset[d.key];
-        $(`work_${d.key}`).checked = unit>0;
-        $(`half_${d.key}`).checked = unit===0.5;
-        updateDayUnit(d.key);
+  
+  // Calcular actual
+  const currentCalc = calculateScenario(state);
+  
+  if (currentCalc.resAnual >= goalAmount) {
+    resultsDiv.innerHTML = `<div class="ok">¡Ya estás alcanzando tu objetivo! (Actual: $${fmtUYU0(currentCalc.resAnual)})</div>`;
+    return;
+  }
+  
+  // Diferencia a cubrir
+  const gap = goalAmount - currentCalc.resAnual;
+  
+  let result = '';
+  
+  switch(variable) {
+    case 'ocupacion':
+      // Calcular ocupación necesaria
+      if (currentCalc.mUnit > 0) {
+        const servExtra = gap / currentCalc.mUnit;
+        const ocupNecesaria = ((currentCalc.servAnio + servExtra) / currentCalc.capServAnio) * 100;
+        result = `
+          <div class="info">
+            <b>Ocupación necesaria:</b> ${ocupNecesaria.toFixed(1)}%<br>
+            (Actual: ${currentCalc.ocupPct.toFixed(1)}%)
+            ${ocupNecesaria > 100 ? '<br><br>⚠️ Requiere más del 100% de ocupación. Considerá aumentar puestos o precios.' : ''}
+          </div>
+        `;
       }
+      break;
+      
+    case 'ticket':
+      // Calcular ticket promedio necesario
+      const ticketActualProm = currentCalc.factBruta / currentCalc.servAnio;
+      const aumentoNecesario = gap / currentCalc.servAnio;
+      const nuevoTicket = ticketActualProm + aumentoNecesario;
+      const pctAumento = (aumentoNecesario / ticketActualProm) * 100;
+      result = `
+        <div class="info">
+          <b>Ticket promedio necesario:</b> $${fmtUYU0(nuevoTicket)}<br>
+          (Actual: $${fmtUYU0(ticketActualProm)})<br>
+          <b>Aumento necesario:</b> ${pctAumento.toFixed(1)}%
+        </div>
+      `;
+      break;
+      
+    case 'servDia':
+      // Calcular servicios por día necesarios
+      if (currentCalc.mUnit > 0) {
+        const servExtra = gap / currentCalc.mUnit;
+        const servExtraAnual = servExtra;
+        const diasAnio = currentCalc.diasAnio;
+        const servExtraDia = servExtraAnual / diasAnio / state.inputs.puestos;
+        const nuevoServDia = state.inputs.servDia + servExtraDia;
+        result = `
+          <div class="info">
+            <b>Servicios/puesto/día necesarios:</b> ${nuevoServDia.toFixed(1)}<br>
+            (Actual: ${state.inputs.servDia})<br>
+            <b>Aumento:</b> +${servExtraDia.toFixed(1)} serv/puesto/día
+          </div>
+        `;
+      }
+      break;
+      
+    case 'puestos':
+      // Calcular puestos necesarios
+      if (currentCalc.mUnit > 0) {
+        const servExtra = gap / currentCalc.mUnit;
+        const servAnualPorPuesto = currentCalc.diasAnio * state.inputs.servDia * (state.ocupacion/100);
+        const puestosExtra = servExtra / servAnualPorPuesto;
+        const nuevosPuestos = state.inputs.puestos + puestosExtra;
+        result = `
+          <div class="info">
+            <b>Puestos necesarios:</b> ${Math.ceil(nuevosPuestos)}<br>
+            (Actual: ${state.inputs.puestos})<br>
+            <b>Agregar:</b> ${Math.ceil(puestosExtra)} puesto(s)
+          </div>
+        `;
+      }
+      break;
+  }
+  
+  resultsDiv.innerHTML = result || `<div class="danger">No se pudo calcular. Revisá los datos.</div>`;
+}
 
-      kitRows = [];
-      renderKit();
-      calc();
+/* =========================
+   Export mejorado
+   ========================= */
+function exportCSV() {
+  const calcs = calculateScenario(state);
+  
+  const row = {
+    timestamp: new Date().toISOString(),
+    escenario: scenarios.find(s => s.id === currentScenarioId)?.name || "Actual",
+    salonName: state.salonName,
+    salonZone: state.salonZone,
+    repName: state.repName,
+    year: state.inputs.year,
+    ocupacionPct: calcs.ocupPct,
+    ftes: state.inputs.ftes,
+    ventaNetaAnualUYU: calcs.factNeta,
+    compraAnualUYU: calcs.compraTotalUYU,
+    compraAnualPorFTE_UYU: calcs.compraFTE_UYU,
+    compraAnualPorFTE_USD: calcs.compraFTE_USD,
+    excedenteAnualUYU: calcs.resAnual,
+    excedenteAnualUSD: calcs.resAnual / calcs.tc
+  };
+
+  const headers = Object.keys(row);
+  const csv = [
+    headers.join(","),
+    headers.map(h => csvEscape(row[h])).join(",")
+  ].join("\n");
+
+  downloadFile(csv, `G3_${state.salonName||"salon"}_${Date.now()}.csv`, "text/csv");
+  flashPill("CSV descargado ✓");
+}
+
+function copyJSON() {
+  const calcs = calculateScenario(state);
+  
+  const payload = {
+    version: "5.1",
+    timestamp: new Date().toISOString(),
+    escenario: scenarios.find(s => s.id === currentScenarioId)?.name || "Actual",
+    meta: {
+      salonName: state.salonName,
+      salonZone: state.salonZone,
+      repName: state.repName
+    },
+    kpis: {
+      ventaNetaAnualUYU: calcs.factNeta,
+      compraAnualPorFTE_UYU: calcs.compraFTE_UYU,
+      compraAnualPorFTE_USD: calcs.compraFTE_USD,
+      excedenteAnualUYU: calcs.resAnual
+    }
+  };
+  
+  const txt = JSON.stringify(payload, null, 2);
+  navigator.clipboard.writeText(txt).then(() => {
+    flashPill("JSON copiado ✓");
+  }).catch(() => {
+    alert("No se pudo copiar");
+  });
+}
+
+function exportPDF() {
+  flashPill("Generando PDF...");
+  
+  setTimeout(() => {
+    const resultsCard = document.getElementById('resultsCard');
+    
+    html2canvas(resultsCard, {
+      backgroundColor: '#111827',
+      scale: 2
+    }).then(canvas => {
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jspdf.jsPDF('p', 'mm', 'a4');
+      
+      const imgWidth = 190;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      
+      pdf.addImage(imgData, 'PNG', 10, 10, imgWidth, imgHeight);
+      pdf.save(`Potencial_${state.salonName||"salon"}_${Date.now()}.pdf`);
+      
+      flashPill("PDF descargado ✓");
     });
+  }, 100);
+}
+
+function csvEscape(v) {
+  const s = String(v ?? "");
+  if (s.includes(",") || s.includes("\"") || s.includes("\n")) {
+    return "\"" + s.replaceAll("\"","\"\"") + "\"";
   }
+  return s;
+}
 
-  // init
-  buildDays();
+function downloadFile(content, filename, mimeType) {
+  const blob = new Blob([content], {type: mimeType});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
 
-  // preset Mar–Sáb trabaja completo
-  const preset = { mon:0, tue:1, wed:1, thu:1, fri:1, sat:1, sun:0 };
-  for (const d of days){
-    const unit = preset[d.key];
-    $(`work_${d.key}`).checked = unit>0;
-    $(`half_${d.key}`).checked = unit===0.5;
-    updateDayUnit(d.key);
-  }
+let pillTimer = null;
+function flashPill(msg) {
+  const el = document.getElementById('modePill');
+  const prev = el.innerText;
+  el.innerText = msg;
+  if (pillTimer) clearTimeout(pillTimer);
+  pillTimer = setTimeout(()=>{ el.innerText = prev; }, 2000);
+}
 
-  // start kit with 1 row empty
-  kitRows = [{ name:"", pack:0, price:0, used:0 }];
-  renderKit();
-  bind();
-  calc();
+/* =========================
+   Presets & Biblioteca
+   ========================= */
+function openPresetsModal(){document.getElementById('presetsModal').classList.add('show');renderPresets();}
+function closePresetsModal(){document.getElementById('presetsModal').classList.remove('show');}
+function renderPresets(){const c=document.getElementById('presetsList');c.innerHTML=SERVICE_PRESETS.map(p=>{const ck=p.insumos.reduce((a,b)=>a+(b.p>0?b.pr*(b.u/b.p):0),0);const m=p.ticket-ck;const pm=p.ticket>0?(m/p.ticket*100):0;return`<div class="preset-card" onclick="addServiceFromPreset('${p.nombre}')"><h4>${p.nombre}</h4><div class="preset-details">${p.descripcion}<br><b>Ticket:</b> $${fmtUYU0(p.ticket)}<br><b>Costo:</b> $${fmtUYU0(ck)}<br><b>Margen:</b> ${pm.toFixed(0)}%<br><b>Productos:</b> ${p.insumos.length}</div></div>`}).join('');}
+function addServiceFromPreset(pn){const p=SERVICE_PRESETS.find(x=>x.nombre===pn);if(!p)return;const ns={id:uid(),nombre:p.nombre,peso:p.peso||0,ticket:p.ticket||0,insumos:JSON.parse(JSON.stringify(p.insumos))};state.servicios.push(ns);setCurrentState(state);renderServicios();scheduleCalc();closePresetsModal();flashPill(`✓ Agregado: ${p.nombre}`);}
+
+function openProductsModal(sid){currentServiceIdForProducts=sid;document.getElementById('productsModal').classList.add('show');renderProductLibrary();}
+function closeProductsModal(){document.getElementById('productsModal').classList.remove('show');currentServiceIdForProducts=null;}
+function renderProductLibrary(f=''){const c=document.getElementById('productsList');const flt=PRODUCT_LIBRARY.filter(p=>f===''||p.n.toLowerCase().includes(f.toLowerCase())||p.cat.toLowerCase().includes(f.toLowerCase()));const grp={};flt.forEach(p=>{if(!grp[p.cat])grp[p.cat]=[];grp[p.cat].push(p);});c.innerHTML=Object.keys(grp).sort().map(cat=>`<h4 style="color:var(--accent);margin:20px 0 10px 0;font-size:13px;text-transform:uppercase;">${cat}</h4>${grp[cat].map(p=>`<div class="product-item" onclick="addProductToService('${escapeAttr(p.n)}')"><div class="product-info"><div class="product-name">${escapeHtml(p.n)}</div><div class="product-specs">Pack: ${p.p}${p.p>=1000?'ml':'g'} · Precio: $${fmtUYU0(p.pr)} · Uso sugerido: ${p.uso}${p.p>=1000?'ml':'g'}</div></div><div class="product-price">+</div></div>`).join('')}`).join('');}
+function filterProducts(){const f=document.getElementById('productSearch').value;renderProductLibrary(f);}
+function addProductToService(pn){if(!currentServiceIdForProducts)return;const p=PRODUCT_LIBRARY.find(x=>x.n===pn);if(!p)return;const s=state.servicios.find(x=>x.id===currentServiceIdForProducts);if(!s)return;const ex=s.insumos.find(i=>i.n===p.n);if(ex){alert("Este producto ya está en el servicio");return;}s.insumos.push({n:p.n,p:p.p,pr:p.pr,u:p.uso});setCurrentState(state);renderServicios();scheduleCalc();closeProductsModal();flashPill(`✓ Agregado: ${p.n}`);}
+
+/* =========================
+   Init
+   ========================= */
+function renderAll() {
+  renderScenarioTabs();
+  hydrateInputs();
+  renderDays();
+  renderServicios();
+}
+
+renderAll();
+attachListeners();
+scheduleCalc();
+
+// Close modal on outside click
+document.getElementById('goalsModal').addEventListener('click', (e) => {
+  if (e.target.id === 'goalsModal') closeGoalsModal();
+});
+document.getElementById('presetsModal')?.addEventListener('click',(e)=>{if(e.target.id==='presetsModal')closePresetsModal();});
+document.getElementById('productsModal')?.addEventListener('click',(e)=>{if(e.target.id==='productsModal')closeProductsModal();});
 </script>
 </body>
 </html>
